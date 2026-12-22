@@ -33,15 +33,6 @@ export const TUNING = {
   islandRadius: 26,
 };
 
-// Biome palette — warm, controlled colours that break the monochrome look.
-export const BIOMES = {
-  grove: { ground: "#4f7a3a", accent: "#6f9a4a", fog: "#9db98a" },
-  forest: { ground: "#37592f", accent: "#2c4726", fog: "#5c7250" },
-  temple: { ground: "#8a7f66", accent: "#b6a888", fog: "#cbbf9e" },
-  corrupted: { ground: "#3a2a52", accent: "#6a3f8f", fog: "#4a2f66" },
-  overlook: { ground: "#5a6b7a", accent: "#8aa0b2", fog: "#a9c0d2" },
-};
-
 // Central raised plateau (the Temple). A cone frustum whose straight slope is
 // matched exactly by getGroundHeight() so the character walks up it cleanly.
 export const TEMPLE = { cx: 0, cz: -6, rTop: 5.5, rBottom: 10, height: 2.4 };
@@ -92,24 +83,22 @@ export const LOCATIONS = [
     subtitle: "Heart of the island",
     biome: "temple",
     position: [0, -6],
-    body:
-      "Every skill on this island channels back to the Core. Discover all the shrines to light it fully.",
+    body: "Every skill on this island channels back to the Core. Discover all the shrines to light it fully.",
   },
   {
     id: "about",
     kind: "camp",
-    title: "Traveler's Camp",
+    title: "Developer archive",
     subtitle: "About Me",
     section: "about",
     biome: "grove",
     position: [-5, 15],
-    body:
-      "Min Khant Than Swe (Diff) — a Java developer with a backend-first mindset, building production-minded fullstack systems. Rest by the fire, then read the full story on the site.",
+    body: "I’m Min Khant Than Swe, a Java developer in Bangkok. I build banking services and full-stack web applications.",
   },
   {
     id: "languages",
     kind: "shrine",
-    title: "Shrine of Tongues",
+    title: "Language prism",
     subtitle: "Languages",
     biome: "grove",
     position: [4, 4],
@@ -118,7 +107,7 @@ export const LOCATIONS = [
   {
     id: "frontend",
     kind: "shrine",
-    title: "Loom of Interfaces",
+    title: "Interface gallery",
     subtitle: "Front-end",
     biome: "forest",
     position: [-12, -1],
@@ -127,7 +116,7 @@ export const LOCATIONS = [
   {
     id: "backend",
     kind: "shrine",
-    title: "Forge of Services",
+    title: "Service forge",
     subtitle: "Back-end",
     biome: "temple",
     position: [12, -3],
@@ -136,7 +125,7 @@ export const LOCATIONS = [
   {
     id: "databases",
     kind: "shrine",
-    title: "Vault of Records",
+    title: "Data vault",
     subtitle: "Databases",
     biome: "temple",
     position: [-4, -13],
@@ -145,7 +134,7 @@ export const LOCATIONS = [
   {
     id: "tools",
     kind: "shrine",
-    title: "Tinker's Yard",
+    title: "Instrument hall",
     subtitle: "Tools",
     biome: "overlook",
     position: [14, -9],
@@ -154,7 +143,7 @@ export const LOCATIONS = [
   {
     id: "exploring",
     kind: "shrine",
-    title: "The Frontier",
+    title: "The frontier",
     subtitle: "Exploring",
     biome: "corrupted",
     position: [-14, -16],
@@ -163,73 +152,110 @@ export const LOCATIONS = [
   {
     id: "projects",
     kind: "workshop",
-    title: "The Workshop",
+    title: "Project gallery",
     subtitle: "Projects",
     section: "projects",
     biome: "forest",
     position: [-13, 10],
-    body:
-      "Where the builds take shape — a multi-vendor commerce platform, an AI finance coach, and more. Open the workbench to see them on the site.",
+    body: "Explore **seven projects**, including a store with one checkout for multiple sellers and a budget tracker with saving tips.",
   },
   {
     id: "experiences",
     kind: "hall",
-    title: "Chronicle Hall",
+    title: "Chronicle hall",
     subtitle: "Experience",
     section: "experiences",
     biome: "grove",
-    position: [1, 19],
-    body:
-      "The hall records the journey — internship to permanent Java Developer at Sunline Technology, and the freelance road before it.",
+    position: [-2, 20],
+    body: "I started with freelance web apps. At Sunline, I went from intern to **Java Developer** working on core banking software.",
   },
   {
     id: "education",
     kind: "library",
-    title: "The Old Library",
+    title: "The library",
     subtitle: "Education",
     section: "education",
     biome: "overlook",
     position: [11, 13],
-    body:
-      "Software Engineering, Mae Fah Luang University — graduated 2026 with a final GPA of 3.82, plus achievements along the way.",
+    body: "I graduated from Mae Fah Luang University with a **3.82 GPA** in Software Engineering. My team built RepoAI for our senior project.",
   },
   {
     id: "contact",
     kind: "beacon",
-    title: "Messenger Beacon",
+    title: "Signal tower",
     subtitle: "Let's Talk",
     section: "contact",
     biome: "overlook",
     position: [20, 4],
-    body:
-      "Light the beacon to send word. Open it to reach the contact form, email, or socials on the site.",
+    body: "Get in touch by email or find me on GitHub and LinkedIn.",
   },
 ];
 
 // Attach resolved skill lists to shrine locations.
 export const LOCATIONS_RESOLVED = LOCATIONS.map((loc) => ({
   ...loc,
-  skills: loc.node ? nodeById[loc.node]?.skills ?? [] : [],
+  skills: loc.node ? (nodeById[loc.node]?.skills ?? []) : [],
 }));
 
-export const SKILL_LOCATION_IDS = LOCATIONS_RESOLVED.filter(
-  (l) => l.kind === "shrine"
-).map((l) => l.id);
+export const SKILL_LOCATION_IDS = LOCATIONS_RESOLVED.filter((l) => l.kind === "shrine").map(
+  (l) => l.id,
+);
 
 // Curved-ish walking paths (poly-lines of waypoints) that connect the camp to
 // each landmark, laid on the ground as lantern-lit trails.
 export const PATHS = [
-  [[2, 13], [3, 6], [4, 4]],
-  [[2, 13], [-6, 9], [-12, -1]],
-  [[4, 4], [10, -1], [12, -3]],
-  [[4, 4], [1, -6], [-4, -13]],
-  [[12, -3], [14, -9]],
-  [[-12, -1], [-13, -9], [-14, -16]],
-  [[2, 13], [1, 19]],
-  [[2, 13], [7, 14], [11, 13]],
-  [[11, 13], [16, 8], [20, 4]],
-  [[2, 13], [-5, 15]],
-  [[2, 13], [-8, 11], [-13, 10]],
+  [
+    [2, 13],
+    [3, 6],
+    [4, 4],
+  ],
+  [
+    [2, 13],
+    [-6, 9],
+    [-12, -1],
+  ],
+  [
+    [4, 4],
+    [10, -1],
+    [12, -3],
+  ],
+  [
+    [4, 4],
+    [0, -6],
+    [-4, -13],
+  ],
+  [
+    [12, -3],
+    [14, -9],
+  ],
+  [
+    [-12, -1],
+    [-13, -9],
+    [-14, -16],
+  ],
+  [
+    [2, 13],
+    [-2, 20],
+  ],
+  [
+    [2, 13],
+    [7, 14],
+    [11, 13],
+  ],
+  [
+    [11, 13],
+    [16, 8],
+    [20, 4],
+  ],
+  [
+    [2, 13],
+    [-5, 15],
+  ],
+  [
+    [2, 13],
+    [-8, 11],
+    [-13, 10],
+  ],
 ];
 
 // Collectible "memory fragments" scattered along the trails.
@@ -247,3 +273,42 @@ export const COLLECTIBLES = [
 ];
 
 export const SPAWN = [2, 13];
+
+export const TOUR = [
+  {
+    id: "root",
+    title: "Min Khant Than Swe",
+    text: "I’m a full-stack engineer based in Bangkok. I build banking services with Java and web apps with TypeScript.",
+    section: "about",
+    link: "About me",
+  },
+  {
+    id: "experiences",
+    title: "Core banking",
+    text: "I went from intern to **Java Developer** at Sunline Technology. I build Spring Boot APIs and investigate production issues.",
+    section: "experiences",
+    link: "Experience",
+  },
+  {
+    id: "projects",
+    title: "Diff Commerce",
+    text: "I built **one checkout for multiple sellers**. It holds items while shoppers pay and matches Stripe payments to orders.",
+    section: "projects",
+    link: "View projects",
+  },
+  {
+    id: "backend",
+    title: "Nine boards, one match",
+    text: "I built a **Spring Boot server** for Ultimate Tic Tac Toe. It checks each move and keeps both players in sync across nine boards.",
+    section: "tech",
+    link: "View skills",
+  },
+  {
+    id: "contact",
+    title: "Let’s talk.",
+    text: "Have a project in mind? Get in touch or take the controls and explore the island yourself.",
+    section: "contact",
+    link: "Contact me",
+  },
+];
+export const STOP_SECONDS = 9;

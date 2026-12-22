@@ -1,21 +1,53 @@
-import HeroText from "../components/HeroText";
-import BackgroundBeams from "../components/BackgroundBeams";
+import { myGithub, mySocials } from "../constants";
+import Icon from "../components/Icon";
+import { Atmosphere } from "../components/Atmosphere";
+import Sculpture from "../components/Sculpture";
 
-const Hero = () => {
+export default function Hero() {
   return (
-    <section
-      id="home"
-      className="relative isolate flex min-h-screen items-center justify-center overflow-hidden c-space"
-    >
-      <div className="pointer-events-none absolute inset-0 -z-40 bg-[#050505]" />
-
-      <div className="pointer-events-none absolute inset-0 -z-20 bg-[radial-gradient(circle_at_50%_14%,rgba(255,255,255,0.16),transparent_44%,rgba(5,5,5,0.9)_100%)]" />
-
-      <BackgroundBeams className="-z-30" />
-
-      <HeroText />
+    <section className="intro" aria-label="Introduction">
+      <Atmosphere />
+      <div className="intro-text">
+        <div className="availability">
+          <i />
+          Available for freelance
+        </div>
+        <h1>
+          Min Khant
+          <br />
+          Than Swe<span>.</span>
+        </h1>
+        <p>
+          <strong>Full-stack engineer</strong> based in Bangkok. I build banking services with Java
+          and web apps with TypeScript.
+        </p>
+        <div className="actions">
+          <a className="pill primary" href="#projects">
+            View work <Icon name="down" />
+          </a>
+          <a
+            href={myGithub}
+            target="_blank"
+            rel="noreferrer"
+            className="social"
+            aria-label="GitHub"
+            title="GitHub"
+          >
+            <Icon name="github" size={23} />
+          </a>
+          <a
+            href={mySocials.find((s) => s.name === "Linkedin").href}
+            target="_blank"
+            rel="noreferrer"
+            className="social"
+            aria-label="LinkedIn"
+            title="LinkedIn"
+          >
+            <Icon name="linkedin" size={22} />
+          </a>
+        </div>
+      </div>
+      <Sculpture />
     </section>
   );
-};
-
-export default Hero;
+}

@@ -1,0 +1,253 @@
+/* Keep the light outside the content column without moving the sticky header. */
+#home {
+  overflow-x: clip;
+}
+.atmosphere,
+.atmosphere svg,
+.haze,
+.pointer-light {
+  pointer-events: none;
+  user-select: none;
+  position: absolute;
+}
+.atmosphere {
+  width: 100vw;
+  left: 50%;
+  top: 0;
+  height: 100%;
+  transform: translateX(-50%);
+  z-index: -1;
+  overflow: hidden;
+  mask-image: linear-gradient(transparent, #000 15%, #000 85%, transparent);
+}
+.haze {
+  inset: -6%;
+  background:
+    radial-gradient(ellipse 22% 47% at 78% 45%, #ffffff19, transparent),
+    radial-gradient(ellipse 23% 35% at 90% 30%, #ffffff0d, transparent),
+    radial-gradient(ellipse 21% 52% at 6% 68%, #ffffff0c, transparent);
+  animation: diffuse 13s ease-in-out infinite alternate;
+}
+.atmosphere svg {
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  overflow: visible;
+  animation: tide 16s ease-in-out infinite alternate;
+}
+.outer-glow {
+  filter: blur(29px);
+  opacity: 0.28;
+}
+.inner-glow {
+  filter: blur(6px);
+  opacity: 0.56;
+}
+.atmosphere i {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: white;
+  opacity: 0.32;
+  animation: shimmer 8s ease-in-out infinite;
+}
+.atmosphere i:nth-of-type(4n) {
+  box-shadow:
+    0 0 5px #fffb,
+    0 0 12px #fffa;
+  animation-duration: 5.5s;
+}
+.atmosphere i:nth-of-type(3n) {
+  width: 1px;
+  height: 1px;
+}
+@keyframes tide {
+  from {
+    transform: translate3d(0, -3%, 0) scaleY(1.02);
+    opacity: 0.76;
+  }
+  to {
+    transform: translate3d(0, 4%, 0) scaleY(0.92);
+    opacity: 1;
+  }
+}
+@keyframes diffuse {
+  to {
+    transform: translate3d(-4%, 5%, 0) scale(1.1);
+    opacity: 0.75;
+  }
+}
+@keyframes shimmer {
+  0%,
+  100% {
+    transform: translateY(6px);
+    opacity: 0.09;
+  }
+  50% {
+    transform: translateY(-7px);
+    opacity: 0.56;
+  }
+}
+.sculpture {
+  inset: 0;
+  border-radius: 15%;
+  user-select: none;
+}
+.sculpture canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+.study figcaption {
+  position: relative;
+}
+.study figcaption span {
+  word-spacing: 0.32em;
+}
+.study .spin-toggle {
+  position: absolute;
+  right: 0;
+  color: #c9c9c9;
+  background: transparent;
+}
+.study .spin-toggle:hover {
+  color: white;
+}
+.availability i {
+  position: relative;
+}
+.availability i::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border: 1px solid #fffa;
+  border-radius: inherit;
+  animation: beacon 3.6s ease-out infinite;
+}
+@keyframes beacon {
+  0% {
+    transform: scale(0.7);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.82;
+  }
+  75%,
+  100% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+
+.pointer-light {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  overflow: hidden;
+  mix-blend-mode: screen;
+}
+.pointer-halo,
+.pointer-light i {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  transition: opacity 0.36s ease;
+}
+.pointer-halo {
+  width: 450px;
+  height: 450px;
+  margin: -225px;
+  background: radial-gradient(circle, #ffffff10, #ffffff05 39%, transparent 70%);
+}
+.pointer-halo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(#ffffff44 0.9px, transparent 1.1px) center / 19px 19px;
+  mask-image: radial-gradient(closest-side, #000, transparent 85%);
+}
+.pointer-light.active .pointer-halo {
+  opacity: 1;
+}
+.pointer-light i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  margin: -3px;
+  background: #fff;
+  box-shadow:
+    0 0 6px #fff9,
+    0 0 15px #fff6;
+  transition: none;
+}
+.pointer-light:not(.active) i {
+  visibility: hidden;
+}
+@media (hover: hover) {
+  .primary:hover {
+    box-shadow:
+      0 0 24px #ffffff36,
+      inset 0 1px 0 white;
+  }
+  .social:hover,
+  .study .round:hover {
+    box-shadow: 0 0 16px #ffffff18;
+  }
+  .poster::after {
+    position: absolute;
+    content: "";
+    inset: 0;
+    pointer-events: none;
+    border-radius: inherit;
+    background: linear-gradient(112deg, transparent 33%, #fff2 48%, transparent 63%) 100% / 340%
+      100%;
+    transition: background-position 1s cubic-bezier(0.2, 0.65, 0.25, 1);
+  }
+  .project:hover .poster::after {
+    background-position: 0;
+  }
+}
+@media (max-width: 720px) {
+  .atmosphere {
+    top: auto;
+    bottom: 0;
+    height: 56%;
+  }
+  .atmosphere svg {
+    width: 175%;
+    left: -65%;
+    opacity: 0.68;
+  }
+  .haze {
+    background: radial-gradient(ellipse at 52% 48%, #ffffff20, transparent 65%);
+  }
+  .study figcaption {
+    padding-right: 46px;
+  }
+}
+@media (max-width: 395px) {
+  .intro .study figcaption {
+    gap: 8px;
+  }
+  .intro .study figcaption span {
+    min-width: 0;
+    flex: 1;
+    white-space: nowrap;
+    word-spacing: normal;
+    font-size: 11px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pointer-light,
+  .availability i::before {
+    display: none;
+  }
+  .atmosphere *,
+  .poster::after {
+    animation: none;
+    transition: none;
+  }
+}

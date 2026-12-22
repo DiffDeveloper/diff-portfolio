@@ -1,17 +1,17 @@
 export const myProjects = [
   {
     id: 1,
-    title: "Lumonixlab Landing Page",
+    title: "Lumonix Lab",
+    category: "Marketing site",
     featured: false,
     description:
-      "A fullstack project showcasing modern web development with responsive design and interactive features.",
-    outcome:
-      "Delivered a modern marketing experience with strong responsiveness and polished interactions.",
+      "Visitors can explore products through **interactive sections** that animate as they scroll.",
     subDescription: [
-      "Built a comprehensive landing page using modern web technologies for optimal user experience.",
-      "Implemented responsive design principles ensuring compatibility across all devices.",
-      "Integrated interactive elements and smooth animations for enhanced user engagement.",
-      "Developed with performance and scalability in mind for future growth.",
+      [
+        "layout",
+        "Built the company’s **landing page** in React and connected it to a Node.js backend.",
+      ],
+      ["mobile", "Adjusted the layout and animations for **phones and desktops**."],
     ],
     liveUrl: null,
     href: null,
@@ -42,17 +42,18 @@ export const myProjects = [
   },
   {
     id: 2,
-    title: "RepoAi AI Senior Project",
+    title: "RepoAI",
+    category: "Developer tools",
     featured: false,
     description:
-      "An advanced AI-powered application developed as a senior capstone project demonstrating cutting-edge technology integration.",
-    outcome:
-      "Showcased AI-driven GitHub workflow automation as a capstone solution with practical developer value.",
+      "Developers can **automate GitHub tasks** by describing what they want in plain English.",
     subDescription: [
-      "Developed an AI-powered application using modern machine learning frameworks and APIs.",
-      "Implemented natural language processing capabilities for enhanced user interaction.",
-      "Built a robust backend system to handle AI model integration and data processing.",
-      "Created an intuitive user interface for seamless AI-powered experiences.",
+      ["code", "Connected a **React interface** to a Python backend built with Flask."],
+      [
+        "branch",
+        "Used **language processing APIs** to turn written requests into GitHub workflows.",
+      ],
+      ["present", "Presented **RepoAI** with my team at Mae Fah Luang University."],
     ],
     liveUrl: null,
     href: "https://github.com/Meo-6531503185/Repo-AI",
@@ -83,17 +84,15 @@ export const myProjects = [
   },
   {
     id: 3,
-    title: "Incident Reporting Project",
+    title: "Reportify",
+    category: "Incident reporting",
     featured: false,
     description:
-      "A comprehensive incident management system designed to streamline reporting and tracking of workplace incidents.",
-    outcome:
-      "Improved incident visibility and reporting flow with a structured fullstack tracking experience.",
+      "People can **report incidents on a map** and follow each report as its status changes.",
     subDescription: [
-      "Developed a full-featured incident reporting system with user authentication and role management.",
-      "Implemented real-time incident tracking and status updates for efficient workflow management.",
-      "Created comprehensive reporting and analytics dashboards for data-driven insights.",
-      "Built with security and compliance requirements in mind for enterprise use.",
+      ["pin", "Used **Google Maps** to link each report to its location."],
+      ["pulse", "Added **live status updates** with Firebase."],
+      ["chart", "Built dashboards for **tracking incident trends** and set access by user role."],
     ],
     liveUrl: null,
     href: "https://github.com/moepyaePK/reportify",
@@ -124,17 +123,14 @@ export const myProjects = [
   },
   {
     id: 4,
-    title: "Ultimate Tic Tac Toe Platform",
+    title: "Ultimate Tic Tac Toe",
+    category: "Multiplayer game",
     featured: false,
-    description:
-      "A multiplayer-capable Ultimate Tic Tac Toe platform built with Java Spring Boot, featuring complex rules, game-state validation, and real-time play flow.",
-    outcome:
-      "Delivered a backend-first game system that handled advanced game logic, synchronized sessions, and smooth match progression.",
+    description: "Two players take turns across **nine connected boards** in a live match.",
     subDescription: [
-      "Developed a sophisticated Ultimate Tic Tac Toe game with enhanced rules and gameplay mechanics.",
-      "Implemented Spring Boot backend for robust game state management and user sessions.",
-      "Created an engaging user interface with smooth animations and responsive design.",
-      "Added multiplayer functionality allowing players to compete online in real-time.",
+      ["grid", "Built a **Spring Boot server** that checks each move against the game rules."],
+      ["pulse", "Kept **both players in sync** by updating the game after each turn."],
+      ["box", "Deployed the Java game with **Docker**."],
     ],
     liveUrl: null,
     href: "https://github.com/maefahluang-uni/99-project-ultimatetictactoe_group2",
@@ -165,17 +161,15 @@ export const myProjects = [
   },
   {
     id: 5,
-    title: "Mobile Flutter Restaurant Project",
+    title: "Heroi Sushi Bar",
+    category: "Mobile ordering",
     featured: false,
     description:
-      "A comprehensive mobile application for restaurant management and customer ordering built with Flutter.",
-    outcome:
-      "Built an end-to-end restaurant ordering flow for mobile users and admin-side operations.",
+      "Customers can **order and pay** for sushi, then track their food as the kitchen prepares it.",
     subDescription: [
-      "Developed a cross-platform mobile app using Flutter for both iOS and Android platforms.",
-      "Implemented restaurant menu management, order processing, and customer management systems.",
-      "Integrated payment processing and real-time order tracking for enhanced customer experience.",
-      "Created an intuitive admin panel for restaurant staff to manage operations efficiently.",
+      ["mobile", "Built one Flutter app for **iOS and Android**."],
+      ["payment", "Added **in-app payments** and live order tracking."],
+      ["layout", "Built a **staff dashboard** to update the menu and manage orders."],
     ],
     liveUrl: null,
     href: "https://github.com/siss-hmue/sushires_project",
@@ -201,17 +195,19 @@ export const myProjects = [
   },
   {
     id: 6,
-    title: "Multi-Vendor E-Commerce Platform",
+    title: "Diff Commerce",
+    category: "E-commerce",
     featured: true,
     description:
-      "A production-minded multi-vendor commerce platform with customer storefront, vendor operations, and admin control panel.",
-    outcome:
-      "Delivered a scalable fullstack architecture with Stripe payment lifecycle handling, vendor onboarding workflows, and role-based access across the platform.",
+      "Shoppers can buy from **multiple sellers in one checkout**. Each seller manages their own orders.",
     subDescription: [
-      "Built a monorepo architecture using Next.js frontend and NestJS backend with shared TypeScript contracts.",
-      "Implemented reservation-aware checkout, multi-vendor cart logic, and order workflows for customer and vendor journeys.",
-      "Integrated Stripe payment intents, webhook verification, and payment reconciliation endpoints for transaction reliability.",
-      "Designed operational flows for admin moderation, vendor application review lifecycle, and role-specific workspaces.",
+      ["box", "Added **stock reservations** to hold items while shoppers pay."],
+      ["payment", "Verified **Stripe webhooks** to match payments to orders."],
+      [
+        "layout",
+        "Built **separate dashboards** for sellers to manage orders and admins to review applications.",
+      ],
+      ["code", "Shared **TypeScript types** between the Next.js store and the NestJS API."],
     ],
     liveUrl: null,
     href: "https://github.com/DiffDeveloper/multi-vendor-e-commerce",
@@ -257,17 +253,19 @@ export const myProjects = [
   },
   {
     id: 7,
-    title: "Diff Expense Tracker (AI Finance Coach)",
+    title: "Diff Expense Tracker",
+    category: "Personal finance",
     featured: true,
     description:
-      "A fullstack personal finance platform with month-based expense tracking, planning controls, and AI-powered budget guidance.",
-    outcome:
-      "Built a practical financial dashboard that combines structured reporting, monthly close workflows, and context-aware AI suggestions for better spending decisions.",
+      "People can **track spending by category**, set a monthly budget and get tips on where to save.",
     subDescription: [
-      "Developed a Nuxt 3 fullstack app with secure auth flows, session handling, and protected dashboard routes.",
-      "Implemented expense CRUD, month-close locking, and optional monthly income and savings planning workflows.",
-      "Added financial insights including trend views, daily/category breakdowns, and monthly performance summaries.",
-      "Integrated optional OpenAI-powered advisor logic with relevance filtering and fallback rule-based guidance.",
+      [
+        "chart",
+        "Built a **monthly dashboard** with daily spending, income targets and savings goals.",
+      ],
+      ["lock", "Added a **month-end lock** so closed budgets can’t be edited by mistake."],
+      ["spark", "Added **personalized saving tips** using OpenAI, with simple rules as a backup."],
+      ["shield", "Used **sign-in sessions** to keep each person’s dashboard private."],
     ],
     liveUrl: "https://expense-tracker-six-azure.vercel.app",
     href: "https://github.com/DiffDeveloper/Expense-Tracker",
@@ -352,52 +350,65 @@ export const mySocials = [
 export const experiences = [
   {
     title: "Java Developer",
-    job: "Sunline Technology (Bangkok, Onsite)",
+    job: "Sunline Technology · Bangkok, on-site",
     date: "June 2026 - Present",
     contents: [
-      "Promoted to a permanent Java Developer role after completing the internship, taking ownership of Spring Boot services in core banking workflows.",
-      "Develop and maintain backend features and APIs, collaborating with QA and business analysts across SIT and UAT release cycles.",
-      "Continue defect investigation, batch monitoring, and production support with increased responsibility for delivery quality.",
+      ["code", "I build and maintain **Spring Boot APIs** for Sunline’s core banking software."],
+      ["pulse", "I monitor **batch jobs** and track down the cause of production issues."],
+      ["shield", "Before a release, I **test changes** with QA and business analysts."],
+      ["rise", "I returned to Sunline in a **permanent role** after my internship."],
     ],
   },
   {
     title: "Java Developer Intern",
-    job: "Sunline Technology (Bangkok, Onsite)",
+    job: "Sunline Technology · Bangkok, on-site",
     date: "January 2026 - April 2026",
     contents: [
-      "Supported enterprise Spring Boot (MVC) services within core banking workflows across SIT and UAT environments.",
-      "Investigated defects, monitored batch processes, and performed log analysis to maintain backend stability during test cycles.",
-      "Tracked issues in Jira and Mone, while preparing API documentation and backend test support artifacts for smoother team handoff.",
+      [
+        "code",
+        "Supported **core banking services** built with Spring Boot during system and user testing.",
+      ],
+      ["search", "Traced bugs through **application logs** and checked batch jobs for errors."],
+      ["doc", "Wrote **API documentation** and test notes, and tracked issues in Jira and Mone."],
     ],
   },
   {
-    title: "Fullstack Developer (Internship)",
-    job: "Lumonix Lab AI (Remote)",
+    title: "Full-stack Developer Intern",
+    job: "Lumonix Lab AI · Remote",
     date: "June 2025 - August 2025",
     contents: [
-      "Built and maintained full-stack features for AI-driven web applications using React and Node.js.",
-      "Integrated APIs, validated feature behavior, and resolved delivery issues in collaboration with cross-functional teammates.",
-      "Improved performance and UI consistency across production-facing modules during sprint-based releases.",
+      ["layers", "Built features for **AI web apps** with React and Node.js."],
+      [
+        "code",
+        "Connected the interface to **backend APIs** and tested how the features worked together.",
+      ],
+      ["pulse", "Fixed **performance and layout issues** before releases."],
     ],
   },
   {
-    title: "Backend Developer (Client's Project)",
-    job: "Freelance - Chiang Rai, Thailand",
+    title: "Backend Developer",
+    job: "Freelance · Chiang Rai, Thailand",
     date: "February 2024 - December 2024",
     contents: [
-      "Delivered client-focused web applications using Flutter and Python for practical business workflows.",
-      "Implemented frontend features with React and Bootstrap, and built backend services using Django.",
-      "Managed PostgreSQL data operations and collaborated directly with clients to convert requirements into deployable releases.",
+      ["check", "Worked directly with clients to plan, build and launch **web apps**."],
+      ["server", "Built **Django services** in Python and managed data in PostgreSQL."],
+      ["layout", "Created **user interfaces** with Flutter, React and Bootstrap."],
     ],
   },
   {
     title: "Web Application Developer",
-    job: "Freelance (Academic Projects) - Chiang Rai, Thailand",
+    job: "Freelance · Academic projects · Chiang Rai, Thailand",
     date: "January 2024 - May 2024",
     contents: [
-      "Developed and deployed a Java-based web application game using Spring Boot and Docker, with focus on backend reliability and performance.",
-      "Built a full-stack incident-reporting platform using React, Node.js, Firebase, and Google Maps APIs.",
-      "Worked with senior reviewers to refine requirements and iteratively improve implementation quality.",
+      [
+        "grid",
+        "Deployed **Ultimate Tic Tac Toe**, a multiplayer Java game, with Spring Boot and Docker.",
+      ],
+      [
+        "pin",
+        "Built **Reportify** so users could pin incidents on Google Maps and track updates in real time.",
+      ],
+      ["branch", "Refined both apps based on **feedback from senior reviewers**."],
     ],
   },
 ];

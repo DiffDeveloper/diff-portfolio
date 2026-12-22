@@ -1,4 +1,4 @@
-import { motion } from "motion/react";
+import { motion as Motion } from "motion/react";
 import { twMerge } from "tailwind-merge";
 
 const TextGenerateEffect = ({
@@ -10,7 +10,7 @@ const TextGenerateEffect = ({
   const tokens = words.trim().split(/\s+/);
 
   return (
-    <motion.p
+    <Motion.p
       variants={{
         hidden: {},
         visible: {
@@ -25,7 +25,7 @@ const TextGenerateEffect = ({
       className={twMerge("leading-relaxed", className)}
     >
       {tokens.map((token, index) => (
-        <motion.span
+        <Motion.span
           key={`${token}-${index}`}
           variants={{
             hidden: { opacity: 0, y: 6, filter: "blur(7px)" },
@@ -39,9 +39,9 @@ const TextGenerateEffect = ({
           className={twMerge("mr-1.5 inline-block", wordClassName)}
         >
           {token}
-        </motion.span>
+        </Motion.span>
       ))}
-    </motion.p>
+    </Motion.p>
   );
 };
 

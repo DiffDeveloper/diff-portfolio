@@ -1,265 +1,183 @@
-import { useMemo, useRef } from "react";
+import { useMemo, useRef, useEffect } from "react";
 import { useFrame } from "@react-three/fiber";
-import { Float, Sparkles } from "@react-three/drei";
 import * as THREE from "three";
 import { getGroundHeight } from "./worldConfig";
 
-// --- Small natural props -------------------------------------------------
-
-export const Tree = ({ position, scale = 1, phase = 0, tint = "#2f5a2c" }) => {
-  const foliageRef = useRef(null);
-  useFrame((state) => {
-    if (!foliageRef.current) return;
-    const t = state.clock.elapsedTime;
-    foliageRef.current.rotation.z = Math.sin(t * 1.1 + phase) * 0.05;
-    foliageRef.current.rotation.x = Math.cos(t * 0.9 + phase) * 0.04;
-  });
-  return (
-    <group position={position} scale={scale}>
-      <mesh position={[0, 0.6, 0]} castShadow>
-        <cylinderGeometry args={[0.12, 0.2, 1.2, 6]} />
-        <meshStandardMaterial color="#5a4432" roughness={1} />
-      </mesh>
-      <group ref={foliageRef} position={[0, 1.2, 0]}>
-        <mesh position={[0, 0.5, 0]} castShadow>
-          <coneGeometry args={[0.85, 1.4, 8]} />
-          <meshStandardMaterial color={tint} roughness={1} flatShading />
-        </mesh>
-        <mesh position={[0, 1.25, 0]} castShadow>
-          <coneGeometry args={[0.6, 1.1, 8]} />
-          <meshStandardMaterial color={tint} roughness={1} flatShading />
-        </mesh>
-        <mesh position={[0, 1.85, 0]} castShadow>
-          <coneGeometry args={[0.38, 0.8, 8]} />
-          <meshStandardMaterial color={tint} roughness={1} flatShading />
-        </mesh>
-      </group>
-    </group>
-  );
-};
-
-export const DeadTree = ({ position, scale = 1, phase = 0 }) => {
-  const ref = useRef(null);
-  useFrame((state) => {
-    if (ref.current) ref.current.rotation.z = Math.sin(state.clock.elapsedTime * 0.8 + phase) * 0.03;
-  });
-  return (
-    <group ref={ref} position={position} scale={scale}>
-      <mesh position={[0, 0.9, 0]}>
-        <cylinderGeometry args={[0.1, 0.18, 1.8, 5]} />
-        <meshStandardMaterial color="#2a2233" roughness={1} flatShading />
-      </mesh>
-      <mesh position={[0.25, 1.5, 0]} rotation={[0, 0, -0.9]}>
-        <cylinderGeometry args={[0.04, 0.08, 0.7, 5]} />
-        <meshStandardMaterial color="#2a2233" roughness={1} />
-      </mesh>
-      <mesh position={[-0.22, 1.7, 0.1]} rotation={[0, 0, 1.1]}>
-        <cylinderGeometry args={[0.04, 0.07, 0.6, 5]} />
-        <meshStandardMaterial color="#2a2233" roughness={1} />
-      </mesh>
-    </group>
-  );
-};
-
-export const Flower = ({ position, color = "#e8b8d0" }) => (
-  <group position={position}>
-    <mesh position={[0, 0.12, 0]}>
-      <cylinderGeometry args={[0.015, 0.015, 0.24, 4]} />
-      <meshStandardMaterial color="#3f6a34" />
-    </mesh>
-    <mesh position={[0, 0.26, 0]}>
-      <sphereGeometry args={[0.07, 8, 8]} />
-      <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.15} roughness={0.6} />
-    </mesh>
-  </group>
-);
-
-export const Mushroom = ({ position, scale = 1 }) => (
-  <group position={position} scale={scale}>
-    <mesh position={[0, 0.12, 0]}>
-      <cylinderGeometry args={[0.06, 0.08, 0.24, 8]} />
-      <meshStandardMaterial color="#e8e0d0" roughness={0.8} />
-    </mesh>
-    <mesh position={[0, 0.26, 0]}>
-      <sphereGeometry args={[0.16, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2]} />
-      <meshStandardMaterial color="#b8506a" emissive="#b8506a" emissiveIntensity={0.25} roughness={0.6} />
-    </mesh>
-  </group>
-);
-
-export const Lantern = ({ position, color = "#ffcf87", light = true }) => (
-  <group position={position}>
-    <mesh position={[0, 0.5, 0]}>
-      <cylinderGeometry args={[0.05, 0.06, 1, 6]} />
-      <meshStandardMaterial color="#3a2f28" roughness={1} />
-    </mesh>
-    <mesh position={[0, 1.08, 0]}>
-      <boxGeometry args={[0.22, 0.28, 0.22]} />
-      <meshStandardMaterial color={color} emissive={color} emissiveIntensity={1.4} toneMapped={false} />
-    </mesh>
-    {light && <pointLight position={[0, 1.08, 0]} intensity={3} distance={5} decay={2} color={color} />}
-  </group>
-);
-
-export const Rock = ({ position, scale = 1, rotation = 0 }) => (
-  <mesh position={position} scale={scale} rotation-y={rotation} castShadow>
-    <dodecahedronGeometry args={[0.5, 0]} />
-    <meshStandardMaterial color="#7c7266" roughness={1} flatShading />
-  </mesh>
-);
-
-export const Fence = ({ position, rotation = 0, length = 2 }) => (
-  <group position={position} rotation-y={rotation}>
-    <mesh position={[0, 0.5, 0]}>
-      <boxGeometry args={[0.08, 0.7, 0.08]} />
-      <meshStandardMaterial color="#5a4432" roughness={1} />
-    </mesh>
-    <mesh position={[length, 0.5, 0]}>
-      <boxGeometry args={[0.08, 0.7, 0.08]} />
-      <meshStandardMaterial color="#5a4432" roughness={1} />
-    </mesh>
-    <mesh position={[length / 2, 0.6, 0]}>
-      <boxGeometry args={[length, 0.06, 0.05]} />
-      <meshStandardMaterial color="#6a5240" roughness={1} />
-    </mesh>
-    <mesh position={[length / 2, 0.35, 0]}>
-      <boxGeometry args={[length, 0.06, 0.05]} />
-      <meshStandardMaterial color="#6a5240" roughness={1} />
-    </mesh>
-  </group>
-);
-
-export const RuinedGateway = ({ position, rotation = 0 }) => (
-  <group position={position} rotation-y={rotation}>
-    <mesh position={[-1, 1.3, 0]} rotation-z={0.04}>
-      <boxGeometry args={[0.5, 2.6, 0.5]} />
-      <meshStandardMaterial color="#8a7f66" roughness={1} flatShading />
-    </mesh>
-    <mesh position={[1, 1.1, 0]} rotation-z={-0.05}>
-      <boxGeometry args={[0.5, 2.2, 0.5]} />
-      <meshStandardMaterial color="#8a7f66" roughness={1} flatShading />
-    </mesh>
-    <mesh position={[-0.1, 2.5, 0]} rotation-z={0.08}>
-      <boxGeometry args={[2.4, 0.45, 0.5]} />
-      <meshStandardMaterial color="#9a8f76" roughness={1} flatShading />
-    </mesh>
-  </group>
-);
-
-// --- Environmental effects ----------------------------------------------
-
-export const Fireflies = ({ position, count = 14, color = "#cfe89a", radius = 4 }) => (
-  <Sparkles
-    position={position}
-    count={count}
-    scale={[radius, 2.4, radius]}
-    size={2.4}
-    speed={0.4}
-    color={color}
-  />
-);
-
-export const Cloud = ({ position, scale = 1, speed = 0.4, range = 6 }) => {
-  const ref = useRef(null);
-  const start = useMemo(() => position[0], [position]);
-  useFrame((state) => {
-    if (ref.current) {
-      ref.current.position.x = start + Math.sin(state.clock.elapsedTime * 0.05 * speed) * range;
-    }
-  });
-  return (
-    <group ref={ref} position={position} scale={scale}>
-      {[[0, 0, 0], [1.1, -0.2, 0.3], [-1.1, -0.1, -0.2], [0.4, 0.3, 0.5]].map((p, i) => (
-        <mesh key={i} position={p}>
-          <sphereGeometry args={[0.9, 10, 10]} />
-          <meshStandardMaterial color="#dfe6ee" transparent opacity={0.5} roughness={1} />
-        </mesh>
-      ))}
-    </group>
-  );
-};
-
-export const Pond = ({ position, radius = 3 }) => {
-  const ref = useRef(null);
-  useFrame((state) => {
-    if (ref.current) {
-      const s = 1 + Math.sin(state.clock.elapsedTime * 1.5) * 0.01;
-      ref.current.scale.set(s, 1, s);
-    }
-  });
-  return (
-    <mesh ref={ref} position={position} rotation-x={-Math.PI / 2}>
-      <circleGeometry args={[radius, 40]} />
-      <meshStandardMaterial color="#3d6b7a" metalness={0.6} roughness={0.15} transparent opacity={0.85} />
+// A shared falloff for local light shafts, pools of light and lens halos.
+export function Glow({ radius = 1, strength = 0.25, beam = false, ...props }) {
+  const map = useMemo(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 128;
+    const ctx = canvas.getContext("2d");
+    const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+    for (const [r, a] of [
+      [0, 1],
+      [0.1, 0.75],
+      [0.35, 0.25],
+      [0.72, 0.045],
+      [1, 0],
+    ])
+      g.addColorStop(r, "rgba(255,255,255," + a + ")");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 128, 128);
+    return new THREE.CanvasTexture(canvas);
+  }, []);
+  useEffect(() => () => map.dispose(), [map]);
+  const material = {
+    map,
+    transparent: true,
+    depthWrite: false,
+    opacity: strength,
+    blending: THREE.AdditiveBlending,
+  };
+  return beam ? (
+    <sprite scale={radius} {...props}>
+      <spriteMaterial {...material} />
+    </sprite>
+  ) : (
+    <mesh rotation-x={-Math.PI / 2} {...props}>
+      <planeGeometry args={[radius, radius]} />
+      <meshBasicMaterial {...material} />
     </mesh>
   );
-};
+}
 
-// --- Collectible ---------------------------------------------------------
-
-export const MemoryFragment = ({ position }) => {
-  const ref = useRef(null);
-  const y = getGroundHeight(position[0], position[1]);
-  useFrame((state) => {
-    if (ref.current) {
-      ref.current.rotation.y = state.clock.elapsedTime * 1.5;
-      ref.current.position.y = y + 1.1 + Math.sin(state.clock.elapsedTime * 2) * 0.15;
-    }
+export function Inscription({ text, y }) {
+  const ref = useRef();
+  const point = useMemo(() => new THREE.Vector3(), []);
+  useFrame(({ camera }) => {
+    const sprite = ref.current;
+    sprite.getWorldPosition(point);
+    const distance = point.distanceTo(camera.position);
+    point.project(camera);
+    // Keep distant labels and cropped names out of the HUD.
+    const halfWidth =
+      2.3 / (Math.max(1, distance) * camera.aspect * Math.tan((camera.fov * Math.PI) / 360));
+    sprite.visible =
+      distance < 23 &&
+      point.z < 1 &&
+      point.y < 0.72 &&
+      point.y > -0.63 &&
+      Math.abs(point.x) + halfWidth < 0.99;
+    sprite.material.opacity = 1 - THREE.MathUtils.smoothstep(distance, 17, 23);
   });
+  const map = useMemo(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 512;
+    canvas.height = 96;
+    const c = canvas.getContext("2d");
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.font = "500 41px Arial";
+    c.letterSpacing = "5px";
+    c.fillStyle = "#fff";
+    c.shadowBlur = 7;
+    c.shadowColor = "#000";
+    c.fillText(text.toUpperCase(), 256, 48, 480);
+    return new THREE.CanvasTexture(canvas);
+  }, [text]);
+  useEffect(() => () => map.dispose(), [map]);
   return (
-    <group>
-      <mesh ref={ref} position={[position[0], y + 1.1, position[1]]}>
-        <octahedronGeometry args={[0.28, 0]} />
-        <meshStandardMaterial color="#ffe9a8" emissive="#ffcf5a" emissiveIntensity={1.8} toneMapped={false} />
-      </mesh>
-      {/* halo billboard instead of a point light — keeps the dynamic-light
-          count low (this scene already runs many lights) */}
-      <Sparkles position={[position[0], y + 1.1, position[1]]} count={6} scale={1} size={2} speed={0.5} color="#ffe9a8" />
-    </group>
-  );
-};
-
-// --- Floating name label reused by landmarks -----------------------------
-
-// Labels are drawn to a 2D canvas and shown on a Sprite (always camera-facing),
-// deliberately avoiding drei's troika <Text>, whose worker/OffscreenCanvas
-// construction was the source of the "Illegal constructor" crash.
-const makeLabelTexture = (title, subtitle) => {
-  const canvas = document.createElement("canvas");
-  canvas.width = 512;
-  canvas.height = 160;
-  const ctx = canvas.getContext("2d");
-  ctx.clearRect(0, 0, 512, 160);
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.lineJoin = "round";
-  ctx.font = "bold 54px system-ui, sans-serif";
-  ctx.strokeStyle = "rgba(10,8,4,0.85)";
-  ctx.lineWidth = 8;
-  ctx.strokeText(title, 256, 58);
-  ctx.fillStyle = "#ffffff";
-  ctx.fillText(title, 256, 58);
-  if (subtitle) {
-    ctx.font = "30px system-ui, sans-serif";
-    ctx.strokeStyle = "rgba(10,8,4,0.75)";
-    ctx.lineWidth = 6;
-    ctx.strokeText(subtitle, 256, 112);
-    ctx.fillStyle = "#c9c2b0";
-    ctx.fillText(subtitle, 256, 112);
-  }
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.anisotropy = 4;
-  return texture;
-};
-
-export const LocationLabel = ({ y, title, subtitle, isNear, discovered }) => {
-  const texture = useMemo(() => makeLabelTexture(title, subtitle), [title, subtitle]);
-  const color = isNear ? "#ffffff" : discovered ? "#f3e7c8" : "#c9c2b0";
-  return (
-    <sprite position={[0, y, 0]} scale={[4.2, 1.31, 1]}>
-      <spriteMaterial map={texture} transparent depthWrite={false} color={color} />
+    <sprite ref={ref} position={[0, y, 0]} scale={[4.6, 0.86, 1]}>
+      <spriteMaterial map={map} transparent depthWrite={false} />
     </sprite>
   );
-};
+}
 
-export { Float };
+export function MemoryFragment({ position: [x, z], still }) {
+  const ref = useRef();
+  useFrame(({ clock }) => {
+    if (still) return;
+    ref.current.position.y = 0.94 + 0.19 * Math.sin(clock.elapsedTime * 1.85 + x);
+    ref.current.rotation.y = clock.elapsedTime * 1.5;
+  });
+  return (
+    <group position={[x, getGroundHeight(x, z), z]}>
+      <group position-y={1} ref={ref}>
+        <mesh scale={[0.13, 0.27, 0.13]}>
+          <octahedronGeometry />
+          <meshBasicMaterial color="white" toneMapped={false} />
+        </mesh>
+        <Glow radius={[1.6, 1.6, 1]} strength={0.58} beam />
+      </group>
+      <Glow radius={1.2} strength={0.35} position-y={0.05} />
+    </group>
+  );
+}
+
+// Integrate a thin layer of drifting mist along the viewing ray.
+export function Horizon({ still }) {
+  const shader = useRef();
+  useFrame(({ clock }) => {
+    if (!still) shader.current.uniforms.time.value = clock.elapsedTime;
+  });
+  const uniforms = useMemo(() => ({ time: { value: 0 } }), []);
+  return (
+    <mesh userData={{ ignoreCameraCollision: true }}>
+      <sphereGeometry args={[115, 48, 24]} />
+      <shaderMaterial
+        ref={shader}
+        uniforms={uniforms}
+        depthWrite={false}
+        side={THREE.BackSide}
+        vertexShader={`
+ varying vec3 direction;
+ void main(){
+  direction=position;
+  gl_Position=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);
+ }`}
+        fragmentShader={`
+ varying vec3 direction;
+ uniform float time;
+ float hash(vec2 p){return fract(sin(dot(p,vec2(63.31,183.3)))*12345.67);}
+ float grain(vec2 p){
+  vec2 i=floor(p), f=fract(p);f=f*f*(3.-2.*f);
+  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
+ }
+ void main(){
+  vec3 d=normalize(direction);
+  float haze=0.;
+  for(int i=0;i<5;i++){
+    vec3 p=d*(float(i)*.65+2.);
+    vec2 uv=vec2(p.x+p.z*.61,p.y*4.+p.z*.5)+vec2(.014*time,0.);
+    haze+=grain(uv)*.12+grain(uv*4.)*.05+grain(uv*12.)*.03;
+  }
+  float l=.001+.17*exp(-abs(d.y+.018)*5.)*(.32+haze);
+  float r=distance(d,normalize(vec3(-.49,.23,-1.)));
+  l+=.045/(abs(r-.119)*18.+.04)+.6*exp(-abs(r-.119)*200.);
+  l*=mix(.04,1.,smoothstep(.116,.12,r));
+  l+=.004*(hash(gl_FragCoord.xy)-.5);
+  gl_FragColor=vec4(vec3(l),1.);
+  #include <colorspace_fragment>
+ }`}
+      />
+    </mesh>
+  );
+}
+
+export function Drift({ still }) {
+  const ref = useRef();
+  const stars = useMemo(() => {
+    const arr = new Float32Array(3300);
+    for (let i = 0; i < arr.length; i += 3) {
+      arr[i] = Math.sin(174.17 * i) * 39;
+      arr[i + 1] = 16 + Math.sin(i * 1.965) * 16;
+      arr[i + 2] = Math.sin(i * 23.577) * 39;
+    }
+    return arr;
+  }, []);
+  useFrame(({ clock }) => {
+    if (!still) {
+      ref.current.rotation.y = clock.elapsedTime * 0.009;
+      ref.current.position.y = 0.5 * Math.sin(clock.elapsedTime * 0.43);
+    }
+  });
+  return (
+    <points ref={ref}>
+      <bufferGeometry>
+        <bufferAttribute attach="attributes-position" args={[stars, 3]} />
+      </bufferGeometry>
+      <pointsMaterial size={0.063} opacity={0.74} transparent depthWrite={false} />
+    </points>
+  );
+}

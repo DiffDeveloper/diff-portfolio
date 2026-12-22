@@ -1,262 +1,229 @@
-import { useMemo } from "react";
-import { Line, Stars } from "@react-three/drei";
+import { useEffect, useMemo, useRef } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { MeshReflectorMaterial } from "@react-three/drei";
 import {
-  BIOMES,
-  BIOME_REGIONS,
   COLLECTIBLES,
   LOCATIONS_RESOLVED,
   PATHS,
-  SKILL_LOCATION_IDS,
   TEMPLE,
   TUNING,
   getGroundHeight,
 } from "./worldConfig";
-import {
-  Cloud,
-  DeadTree,
-  Fireflies,
-  Fence,
-  Flower,
-  Lantern,
-  MemoryFragment,
-  Mushroom,
-  Pond,
-  RuinedGateway,
-  Rock,
-  Tree,
-} from "./props";
+import { Drift, Horizon, MemoryFragment } from "./props";
 import { Landmark } from "./landmarks";
 
-const mulberry32 = (seed) => () => {
-  seed |= 0;
-  seed = (seed + 0x6d2b79f5) | 0;
-  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-};
+function Studio() {
+  const { scene, gl } = useThree();
+  useEffect(() => {
+    const room = new RoomEnvironment();
+    const generator = new THREE.PMREMGenerator(gl);
+    const target = generator.fromScene(room, 0.02);
+    scene.environment = target.texture;
+    room.dispose();
+    generator.dispose();
+    return () => {
+      scene.environment = null;
+      target.dispose();
+    };
+  }, [gl, scene]);
+  return null;
+}
 
-const farFromLandmarks = (x, z, min = 3.4) =>
-  LOCATIONS_RESOLVED.every(
-    (l) => Math.hypot(x - l.position[0], z - l.position[1]) > min
-  );
-
-// Deterministic, biome-aware scatter placed around each region rather than
-// uniformly random, so the world reads as composed instead of noisy.
-const useScatter = () =>
-  useMemo(() => {
-    const rand = mulberry32(1337);
-    const trees = [];
-    const flowers = [];
-    const mushrooms = [];
-    const rocks = [];
-    const deadTrees = [];
-
-    BIOME_REGIONS.forEach((region, ri) => {
-      const density = region.biome === "grove" ? 10 : region.biome === "forest" ? 14 : 7;
-      for (let i = 0; i < density; i += 1) {
-        const a = (i / density) * Math.PI * 2 + rand() * 0.6;
-        const r = region.radius * (0.62 + rand() * 0.42);
-        const x = region.x + Math.cos(a) * r;
-        const z = region.z + Math.sin(a) * r;
-        if (Math.hypot(x, z) > TUNING.islandRadius - 1.5) continue;
-        if (!farFromLandmarks(x, z)) continue;
-        const phase = rand() * Math.PI * 2;
-        const scale = 0.75 + rand() * 0.6;
-        if (region.biome === "corrupted") {
-          deadTrees.push({ key: `dt-${ri}-${i}`, position: [x, getGroundHeight(x, z), z], scale, phase });
-        } else if (region.biome === "temple" || region.biome === "overlook") {
-          rocks.push({ key: `rk-${ri}-${i}`, position: [x, getGroundHeight(x, z) + 0.2 * scale, z], scale, rot: rand() * 6 });
-        } else {
-          const tint = region.biome === "forest" ? "#2c4726" : "#3f6a34";
-          trees.push({ key: `tr-${ri}-${i}`, position: [x, getGroundHeight(x, z), z], scale, phase, tint });
-        }
+function Terrain({ simple }) {
+  // Very faint, irregular silver veins and tile seams in the polished stone.
+  const texture = useMemo(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 1024;
+    const c = canvas.getContext("2d");
+    c.fillStyle = "#272727";
+    c.fillRect(0, 0, 1024, 1024);
+    c.strokeStyle = "#5b5b5b";
+    c.lineWidth = 1;
+    for (let i = 0; i < 1024; i += 64) {
+      c.strokeRect(i, 0, 64, 1024);
+      c.strokeRect(0, i, 1024, 64);
+    }
+    c.lineWidth = 0.9;
+    for (let i = 0; i < 65; i++) {
+      c.beginPath();
+      let y = i * 24;
+      for (let x = 0; x <= 1024; x += 2) {
+        y +=
+          Math.sin(i * 43 + x * 0.095) * 0.73 +
+          Math.cos(i * 61 + x * 0.013) * 0.65 +
+          Math.sin(x * 6.75 + i) * 1.7 -
+          0.42;
+        c.lineTo(x, y);
       }
-    });
-
-    // flowers + mushrooms sprinkled in the grove / forest
-    const grove = BIOME_REGIONS.find((r) => r.biome === "grove");
-    for (let i = 0; i < 26; i += 1) {
-      const a = rand() * Math.PI * 2;
-      const r = grove.radius * rand();
-      const x = grove.x + Math.cos(a) * r;
-      const z = grove.z + Math.sin(a) * r;
-      if (!farFromLandmarks(x, z, 2)) continue;
-      const colors = ["#e8b8d0", "#f0d68a", "#c8b0e8", "#ffffff"];
-      flowers.push({ key: `fl-${i}`, position: [x, getGroundHeight(x, z), z], color: colors[i % colors.length] });
+      c.strokeStyle = "rgba(255,255,255," + (0.028 + (i % 5) * 0.019) + ")";
+      c.stroke();
     }
-    const forest = BIOME_REGIONS.find((r) => r.biome === "forest");
-    for (let i = 0; i < 12; i += 1) {
-      const a = rand() * Math.PI * 2;
-      const r = forest.radius * rand();
-      const x = forest.x + Math.cos(a) * r;
-      const z = forest.z + Math.sin(a) * r;
-      if (!farFromLandmarks(x, z, 2)) continue;
-      mushrooms.push({ key: `mu-${i}`, position: [x, getGroundHeight(x, z), z], scale: 0.7 + rand() * 0.7 });
-    }
-
-    return { trees, flowers, mushrooms, rocks, deadTrees };
+    const map = new THREE.CanvasTexture(canvas);
+    map.colorSpace = THREE.SRGBColorSpace;
+    return map;
   }, []);
-
-const Ground = () => (
-  <group>
-    {/* base island */}
-    <mesh position={[0, -0.05, 0]} receiveShadow>
-      <cylinderGeometry args={[TUNING.islandRadius, TUNING.islandRadius - 1.5, 1.2, 72]} />
-      <meshStandardMaterial color={BIOMES.grove.ground} roughness={1} flatShading />
-    </mesh>
-    {/* rocky underside */}
-    <mesh position={[0, -5, 0]} rotation-x={Math.PI}>
-      <coneGeometry args={[TUNING.islandRadius - 1, 9, 13, 4]} />
-      <meshStandardMaterial color="#3a2f28" roughness={1} flatShading />
-    </mesh>
-    {/* biome colour patches */}
-    {BIOME_REGIONS.filter((r) => r.biome !== "grove").map((region) => (
-      <mesh key={region.id} position={[region.x, 0.56, region.z]} rotation-x={-Math.PI / 2}>
-        <circleGeometry args={[region.radius, 48]} />
-        <meshStandardMaterial color={BIOMES[region.biome].ground} roughness={1} transparent opacity={0.92} />
-      </mesh>
-    ))}
-    {/* temple plateau (matches getGroundHeight frustum exactly) */}
-    <mesh position={[TEMPLE.cx, TEMPLE.height / 2 + 0.55, TEMPLE.cz]}>
-      <cylinderGeometry args={[TEMPLE.rTop, TEMPLE.rBottom, TEMPLE.height, 48]} />
-      <meshStandardMaterial color={BIOMES.temple.ground} roughness={1} flatShading />
-    </mesh>
-    {/* temple stairs cue on the south face */}
-    {[0, 1, 2, 3].map((i) => (
-      <mesh key={i} position={[TEMPLE.cx, 0.6 + i * 0.5, TEMPLE.cz + TEMPLE.rBottom - 0.4 - i * 1]}>
-        <boxGeometry args={[3, 0.3, 1]} />
-        <meshStandardMaterial color={BIOMES.temple.accent} roughness={1} flatShading />
-      </mesh>
-    ))}
-    {/* glowing rim */}
-    <mesh rotation-x={-Math.PI / 2} position={[0, 0.6, 0]}>
-      <ringGeometry args={[TUNING.islandRadius - 0.6, TUNING.islandRadius - 0.2, 80]} />
-      <meshBasicMaterial color="#ffe9a8" transparent opacity={0.35} />
-    </mesh>
-  </group>
-);
-
-const Trails = () => {
-  const trails = useMemo(
-    () =>
-      PATHS.map((waypoints, i) => {
-        const pts = waypoints.map(([x, z]) => new THREE.Vector3(x, getGroundHeight(x, z) + 0.08, z));
-        const curve = new THREE.CatmullRomCurve3(pts);
-        return { key: `path-${i}`, points: curve.getPoints(waypoints.length * 8) };
-      }),
-    []
-  );
+  useEffect(() => () => texture.dispose(), [texture]);
   return (
-    <>
-      {trails.map((t) => (
-        <Line key={t.key} points={t.points} color="#d8c89a" transparent opacity={0.35} lineWidth={2.5} />
+    <group>
+      <mesh rotation-x={-Math.PI / 2}>
+        <circleGeometry args={[TUNING.islandRadius, 128]} />
+        {simple ? (
+          <meshStandardMaterial map={texture} metalness={0.32} roughness={0.42} />
+        ) : (
+          <MeshReflectorMaterial
+            map={texture}
+            resolution={384}
+            mirror={0.09}
+            mixStrength={0.78}
+            mixBlur={1.2}
+            blur={[112, 48]}
+            roughness={0.43}
+            metalness={0.22}
+          />
+        )}
+      </mesh>
+      <mesh position-y={-1.5}>
+        <cylinderGeometry args={[26, 24, 3, 56]} />
+        <meshStandardMaterial color="#252525" flatShading />
+      </mesh>
+      <mesh rotation-x={Math.PI} position-y={-8.45}>
+        <coneGeometry args={[24, 12, 28]} />
+        <meshStandardMaterial color="#181818" flatShading />
+      </mesh>
+      <mesh position={[TEMPLE.cx, TEMPLE.height / 2, TEMPLE.cz]}>
+        <cylinderGeometry args={[TEMPLE.rTop, TEMPLE.rBottom, TEMPLE.height, 112]} />
+        <meshStandardMaterial color="#202020" metalness={0.38} roughness={0.44} />
+      </mesh>
+      {[0, 0.34, 0.92, 1].map((t, i) => (
+        <mesh
+          key={t}
+          position={[0, t * TEMPLE.height + 0.015, TEMPLE.cz]}
+          rotation-x={-Math.PI / 2}
+        >
+          <ringGeometry args={[9.96 - t * 4.5, 10.01 - t * 4.5, 128]} />
+          <meshBasicMaterial color={i === 3 ? "#fff" : "#777"} />
+        </mesh>
       ))}
-    </>
+      <mesh rotation-x={-Math.PI / 2} position-y={0.015}>
+        <ringGeometry args={[25.64, 25.75, 128]} />
+        <meshBasicMaterial color="#bbb" />
+      </mesh>
+    </group>
   );
-};
+}
+function Shards({ still }) {
+  const ref = useRef();
+  useEffect(() => {
+    const dummy = new THREE.Object3D();
+    for (let i = 0; i < 136; i++) {
+      const a = i * 2.39996;
+      const r = 32 + 9 * (1 + Math.sin(i * 1.524));
+      const size = i % 3 === 0 ? 1.45 : 0.36;
+      dummy.position.set(Math.cos(a) * r, Math.sin(i * 32.67) * 8 + 2, Math.sin(a) * r);
+      dummy.rotation.set(Math.cos(a) * 0.5, a, 0.24 * Math.sin(i * 5.4));
+      dummy.scale.set(size * 1.6, size * (3 + Math.cos(i) * 2.7), size);
+      dummy.updateMatrix();
+      ref.current.setMatrixAt(i, dummy.matrix);
+    }
+    ref.current.instanceMatrix.needsUpdate = true;
+  }, []);
+  useFrame(({ clock }) => {
+    if (!still) ref.current.position.y = Math.sin(clock.elapsedTime * 0.42) * 0.52;
+  });
+  return (
+    <instancedMesh ref={ref} args={[null, null, 136]} userData={{ ignoreCameraCollision: true }}>
+      <octahedronGeometry />
+      <meshStandardMaterial color="#373737" roughness={0.24} metalness={0.85} flatShading />
+    </instancedMesh>
+  );
+}
 
-const Lanterns = () => {
-  const lanterns = useMemo(() => {
-    const list = [];
-    PATHS.forEach((wp, pi) => {
-      wp.forEach(([x, z], i) => {
-        if (i % 2 === 0) return;
-        list.push({ key: `ln-${pi}-${i}`, position: [x + 0.6, getGroundHeight(x, z), z] });
+function Trails({ player, still }) {
+  const geometry = useMemo(() => {
+    const parts = PATHS.map((path) => {
+      const curve = new THREE.CatmullRomCurve3(path.map(([x, z]) => new THREE.Vector3(x, 0, z)));
+      const points = curve.getSpacedPoints(100);
+      points.forEach((p) => {
+        p.y = getGroundHeight(p.x, p.z) + 0.039;
       });
+      return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 120, 0.035, 4, false);
     });
-    return list;
+    return parts;
   }, []);
-  return (
-    <>
-      {lanterns.map((l, i) => (
-        <Lantern key={l.key} position={l.position} light={i % 2 === 0} />
-      ))}
-    </>
+  useEffect(() => () => geometry.forEach((g) => g.dispose()), [geometry]);
+  const uniforms = useMemo(
+    () => ({ time: { value: 0 }, hero: { value: new THREE.Vector2() } }),
+    [],
   );
-};
-
-const World = ({ nearId, discovered, collected }) => {
-  const scatter = useScatter();
-  const activation = discovered
-    ? SKILL_LOCATION_IDS.filter((id) => discovered.has(id)).length / SKILL_LOCATION_IDS.length
-    : 0;
-
+  useFrame(({ clock }) => {
+    const u = uniforms;
+    if (!still) u.time.value = clock.elapsedTime;
+    u.hero.value.set(player.current.x, player.current.z);
+  });
+  return (
+    <group>
+      {geometry.map((g, i) => (
+        <mesh key={i} geometry={g} userData={{ ignoreCameraCollision: true }}>
+          <shaderMaterial
+            uniforms={uniforms}
+            vertexShader={`
+ varying vec2 coord;
+ varying float along;
+ void main(){coord=position.xz;along=uv.x;
+ gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`}
+            fragmentShader={`
+ varying vec2 coord;varying float along;
+ uniform vec2 hero;uniform float time;
+ void main(){
+ float light=1.-smoothstep(1.,6.,distance(coord,hero));
+ float wave=pow(max(cos(along*16.-time*1.5),0.),20.);
+ gl_FragColor=vec4(vec3(.39+.65*light+.49*wave),1.);
+ }`}
+          />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+export default function World({
+  nearId,
+  discovered,
+  collected,
+  power,
+  player,
+  labels,
+  still,
+  simple,
+}) {
   return (
     <>
-      <color attach="background" args={["#0d1420"]} />
-      <fog attach="fog" args={["#1a2436", 26, 74]} />
-
-      {/* warm key light + cool fill */}
-      <hemisphereLight args={["#cfe0ff", "#2a2418", 0.55]} />
-      <ambientLight intensity={0.4} />
-      <directionalLight position={[14, 22, 8]} intensity={1.5} color="#ffe6c0" />
-      <directionalLight position={[-12, 8, -10]} intensity={0.35} color="#7ea8ff" />
-
-      <mesh position={[0, -0.5, 0]}>
-        <cylinderGeometry args={[26, 24, 1, 48]} />
-        <meshStandardMaterial color="#4f7a3a" />
-      </mesh>
-      <Stars radius={90} depth={40} count={1800} factor={3} fade speed={0.4} />
-
-      <Ground />
-      <Trails />
-      <Lanterns />
-
-      {/* scatter */}
-      {scatter.trees.map((t) => (
-        <Tree key={t.key} position={t.position} scale={t.scale} phase={t.phase} tint={t.tint} />
-      ))}
-      {scatter.deadTrees.map((t) => (
-        <DeadTree key={t.key} position={t.position} scale={t.scale} phase={t.phase} />
-      ))}
-      {scatter.rocks.map((r) => (
-        <Rock key={r.key} position={r.position} scale={r.scale} rotation={r.rot} />
-      ))}
-      {scatter.flowers.map((f) => (
-        <Flower key={f.key} position={f.position} color={f.color} />
-      ))}
-      {scatter.mushrooms.map((m) => (
-        <Mushroom key={m.key} position={m.position} scale={m.scale} />
-      ))}
-
-      {/* set-dressing landmarks that aren't interactive */}
-      <RuinedGateway position={[2, getGroundHeight(2, 9), 9]} rotation={0.2} />
-      <Fence position={[-6.5, getGroundHeight(-6, 15), 15]} rotation={0.3} length={2.4} />
-      <Fence position={[-3.5, getGroundHeight(-3, 16.5), 16.5]} rotation={-0.2} length={2} />
-      <Pond position={[8, getGroundHeight(8, 11) + 0.05, 11]} radius={2.6} />
-
-      {/* atmosphere */}
-      <Fireflies position={[-15, 1.5, 4]} count={16} color="#cfe89a" radius={6} />
-      <Fireflies position={[-13, 1.5, -16]} count={20} color="#c89aff" radius={6} />
-      <Cloud position={[-14, 12, -6]} scale={2.2} speed={1} range={5} />
-      <Cloud position={[16, 14, 8]} scale={2.8} speed={0.7} range={6} />
-      <Cloud position={[4, 16, 18]} scale={2} speed={1.3} range={4} />
-
-      {/* corrupted-area mist */}
-      <mesh position={[-13, 1.4, -17]} rotation-x={-Math.PI / 2}>
-        <circleGeometry args={[9, 32]} />
-        <meshBasicMaterial color="#6a3f8f" transparent opacity={0.14} />
-      </mesh>
-
-      {/* interactive landmarks */}
-      {LOCATIONS_RESOLVED.map((location) => (
+      <color attach="background" args={["#111111"]} />
+      <fogExp2 attach="fog" args={["#414141", 0.021]} />
+      <Studio />
+      <hemisphereLight args={["#fafafa", "#383838", 0.66]} />
+      <directionalLight position={[-10, 17, 8]} intensity={1.55} />
+      <directionalLight position={[10, 6, -12]} intensity={2.3} />
+      <Horizon still={still} />
+      <Terrain simple={simple} />
+      <Trails player={player} still={still} />
+      <Shards still={still} />
+      <Drift still={still} />
+      {LOCATIONS_RESOLVED.map((loc) => (
         <Landmark
-          key={location.id}
-          location={location}
-          groundY={getGroundHeight(location.position[0], location.position[1])}
-          isNear={nearId === location.id}
-          discovered={discovered ? discovered.has(location.id) : false}
-          activation={location.kind === "core" ? activation : 0}
+          key={loc.id}
+          location={loc}
+          near={nearId === loc.id}
+          visited={discovered.has(loc.id)}
+          power={power}
+          labels={labels}
+          still={still}
         />
       ))}
-
-      {/* collectibles */}
-      {COLLECTIBLES.filter((c) => !(collected && collected.has(c.id))).map((c) => (
-        <MemoryFragment key={c.id} position={c.position} />
+      {COLLECTIBLES.filter((c) => !collected.has(c.id)).map((c) => (
+        <MemoryFragment key={c.id} position={c.position} still={still} />
       ))}
     </>
   );
-};
-
-export default World;
+}

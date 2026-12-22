@@ -19,57 +19,41 @@ const readInitial = () => {
 // Discovery + collectible progress, persisted to localStorage so a returning
 // visitor keeps what they found. Sets are exposed for O(1) lookups in render.
 export const useProgress = () => {
-  const [discovered, setDiscovered] = useState(() => new Set(readInitial().discovered));
-  const [collected, setCollected] = useState(() => new Set(readInitial().collected));
-  const saveTimer = useRef(null);
+  const [initial] = useState(readInitial);
+  const [discovered, setDiscovered] = useState(() => new Set(initial.discovered));
+  const [collected, setCollected] = useState(() => new Set(initial.collected));
+  const visits = useRef(discovered);
+  const fragments = useRef(collected);
 
   useEffect(() => {
-    if (saveTimer.current) clearTimeout(saveTimer.current);
-    saveTimer.current = setTimeout(() => {
-      try {
-        localStorage.setItem(
-          STORAGE_KEY,
-          JSON.stringify({
-            discovered: [...discovered],
-            collected: [...collected],
-          })
-        );
-      } catch {
-        /* storage may be unavailable (private mode) — progress stays in-memory */
-      }
-    }, 200);
-    return () => saveTimer.current && clearTimeout(saveTimer.current);
+    try {
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({ discovered: [...discovered], collected: [...collected] }),
+      );
+    } catch {
+      /* Private mode still keeps progress in memory. */
+    }
   }, [discovered, collected]);
 
+  // Several events may arrive before React commits a frame.
   const discover = useCallback((id) => {
-    let added = false;
-    setDiscovered((prev) => {
-      if (prev.has(id)) return prev;
-      added = true;
-      return new Set(prev).add(id);
-    });
-    return added;
+    if (visits.current.has(id)) return false;
+    visits.current = new Set(visits.current).add(id);
+    setDiscovered(visits.current);
+    return true;
   }, []);
-
   const collect = useCallback((id) => {
-    let added = false;
-    setCollected((prev) => {
-      if (prev.has(id)) return prev;
-      added = true;
-      return new Set(prev).add(id);
-    });
-    return added;
+    if (fragments.current.has(id)) return false;
+    fragments.current = new Set(fragments.current).add(id);
+    setCollected(fragments.current);
+    return true;
   }, []);
-
-  const reset = useCallback(() => {
-    setDiscovered(new Set());
-    setCollected(new Set());
-    try {
-      localStorage.removeItem(STORAGE_KEY);
-    } catch {
-      /* ignore */
-    }
-  }, []);
-
+  function reset() {
+    visits.current = new Set();
+    fragments.current = new Set();
+    setDiscovered(visits.current);
+    setCollected(fragments.current);
+  }
   return { discovered, collected, discover, collect, reset };
 };

@@ -1,6 +1,6 @@
 "use client";
 import React, { useCallback, useEffect, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion as Motion } from "framer-motion";
 import { twMerge } from "tailwind-merge";
 export const FlipWords = ({ words, duration = 3000, className }) => {
   const [currentWord, setCurrentWord] = useState(words[0]);
@@ -31,7 +31,7 @@ export const FlipWords = ({ words, duration = 3000, className }) => {
         setIsAnimating(false);
       }}
     >
-      <motion.div
+      <Motion.div
         initial={{
           opacity: 0,
           y: 10,
@@ -58,7 +58,7 @@ export const FlipWords = ({ words, duration = 3000, className }) => {
       >
         {/* edit suggested by Sajal: https://x.com/DewanganSajal */}
         {currentWord.split(" ").map((word, wordIndex) => (
-          <motion.span
+          <Motion.span
             key={word + wordIndex}
             initial={{ opacity: 0, y: 10, filter: "blur(8px)" }}
             animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
@@ -69,7 +69,7 @@ export const FlipWords = ({ words, duration = 3000, className }) => {
             className="inline-block whitespace-nowrap"
           >
             {word.split("").map((letter, letterIndex) => (
-              <motion.span
+              <Motion.span
                 key={word + letterIndex}
                 initial={{ opacity: 0, y: 10, filter: "blur(8px)" }}
                 animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
@@ -80,12 +80,12 @@ export const FlipWords = ({ words, duration = 3000, className }) => {
                 className="inline-block"
               >
                 {letter}
-              </motion.span>
+              </Motion.span>
             ))}
             <span className="inline-block">&nbsp;</span>
-          </motion.span>
+          </Motion.span>
         ))}
-      </motion.div>
+      </Motion.div>
     </AnimatePresence>
   );
 };

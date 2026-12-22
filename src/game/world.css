@@ -1,0 +1,635 @@
+.obsidian {
+  --gutter: clamp(20px, 4vw, 68px);
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: radial-gradient(ellipse at 60% 50%, #282828, #050505 80%);
+  color: #fafafa;
+  isolation: isolate;
+  outline: none !important;
+  overflow: hidden;
+  font-size: 14px;
+}
+.obsidian canvas {
+  touch-action: none;
+}
+.cinema-shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(#0008, transparent 23%, transparent 65%, #0009),
+    radial-gradient(ellipse at center, transparent 46%, #0008);
+}
+.obsidian:has(.world-intro) .cinema-shade {
+  background:
+    linear-gradient(90deg, #000d, transparent 78%), linear-gradient(#0007, transparent 46%, #000a);
+}
+.world-load,
+.world-center {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  background: #070707;
+}
+.world-load {
+  gap: 28px;
+  font: 11px var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: #bbb;
+}
+.world-load i {
+  width: 60px;
+  height: 60px;
+  border: 1px solid #fff3;
+  border-top-color: white;
+  border-radius: 50%;
+  animation: orbit-load 1s linear infinite;
+}
+@keyframes orbit-load {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.world-head,
+.world-brand,
+.world-actions,
+.world-actions button,
+.world-close,
+.world-settings,
+.inspect,
+.hints,
+.chapter-link,
+.touch-controls {
+  display: flex;
+  align-items: center;
+}
+.world-head {
+  position: absolute;
+  left: var(--gutter);
+  right: var(--gutter);
+  top: clamp(15px, 4vh, 40px);
+  justify-content: space-between;
+  pointer-events: none;
+  text-shadow: 0 2px 5px black;
+}
+.world-brand {
+  font-size: 24px;
+  font-weight: 680;
+  letter-spacing: -0.05em;
+  gap: 9px;
+}
+.world-brand img {
+  width: 32px;
+  height: 31px;
+  object-fit: contain;
+}
+.world-brand span {
+  color: #888;
+  font-weight: 300;
+  margin: 0 6px;
+}
+.world-brand small,
+.world-kicker,
+.objective,
+.hints,
+.notice {
+  font: 11px/1.55 var(--mono);
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+.world-brand small {
+  color: #ddd;
+}
+.objective,
+.hints,
+.notice {
+  letter-spacing: 0.025em;
+  text-transform: none;
+}
+.objective {
+  margin-top: 8px;
+  color: #eee;
+}
+.world-actions {
+  gap: 10px;
+  flex-wrap: wrap;
+  pointer-events: auto;
+}
+.world-actions button,
+.inspect,
+.hints,
+.notice,
+.touch-controls button,
+.world-close {
+  background: #10101088;
+  backdrop-filter: blur(17px);
+  border-radius: 32px;
+  border: 1px solid #ffffff38;
+  padding: 12px 20px;
+  gap: 10px;
+  justify-content: center;
+  font-weight: 520;
+}
+.world-actions button:hover,
+.world-close:hover,
+.touch-controls button:hover,
+.inspect:hover {
+  background: #ffffff29;
+  border-color: #fff9;
+}
+.world-head button,
+.world-close {
+  font-size: 13px;
+  padding: 10px 16px;
+}
+.world-actions .bright {
+  background: #fff;
+  color: #090909;
+  box-shadow: 0 3px 24px #fff1;
+}
+.world-actions .bright:hover {
+  background: #ddd;
+  transform: translateY(-2px);
+}
+.world-intro {
+  position: absolute;
+  left: calc(var(--gutter) * 1.55);
+  bottom: 12%;
+  width: min(530px, 58%);
+  pointer-events: none;
+}
+.world-intro h1,
+.world-intro h2,
+.world-card h2 {
+  font-size: clamp(68px, min(8.1vw, 13vh), 134px);
+  font-weight: 560;
+  letter-spacing: -0.08em;
+  line-height: 0.92;
+  margin: 26px 0 23px;
+  color: #fff;
+}
+.world-intro h1 span {
+  color: #aaa;
+}
+.world-intro p,
+.world-card p {
+  font-size: 16px;
+  line-height: 1.55;
+  letter-spacing: -0.015em;
+  color: #d0d0d0;
+  max-width: 390px;
+  text-wrap: pretty;
+}
+.world-intro .world-actions,
+.world-card .world-actions {
+  margin-top: 29px;
+}
+.world-kicker {
+  color: #ccc;
+  display: flex;
+  gap: 11px;
+  align-items: center;
+}
+.world-kicker:before {
+  content: "";
+  display: block;
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  background: white;
+  box-shadow: 0 0 12px white;
+  border-radius: 50%;
+}
+.world-intro h2 {
+  font-size: clamp(42px, 5.8vw, 82px);
+  letter-spacing: -0.064em;
+  line-height: 1.01;
+}
+.chapter-link {
+  margin: 22px 0;
+  gap: 10px;
+  pointer-events: auto;
+}
+.chapter-link:hover {
+  color: #ccc;
+}
+.touring {
+  width: min(440px, 50%);
+}
+.touring .world-actions {
+  margin-top: 16px;
+}
+.touring .world-actions button {
+  padding: 11px 17px;
+}
+.touring .bright {
+  margin-left: auto;
+}
+.film-bar {
+  height: 2px;
+  background: #fff3;
+  overflow: hidden;
+}
+.film-bar i {
+  display: block;
+  background: #fff;
+  width: 100%;
+  height: 100%;
+  transform-origin: left;
+  transform: scaleX(0);
+}
+.world-center {
+  background: #0006;
+  backdrop-filter: blur(7px);
+}
+.world-center.exhibit {
+  background: linear-gradient(90deg, transparent 35%, #0008);
+  backdrop-filter: none;
+  justify-content: end;
+  padding-right: var(--gutter);
+}
+.world-card {
+  position: relative;
+  background: linear-gradient(135deg, #232323de, #090909e8);
+  backdrop-filter: blur(24px);
+  border: 1px solid #ffffff30;
+  border-radius: 24px;
+  box-shadow: 0 25px 70px #0008;
+  width: min(460px, 92vw);
+  padding: 30px;
+  overflow: auto;
+  max-height: 90dvh;
+}
+.world-card h2 {
+  font-size: 36px;
+  margin: 20px 0;
+  letter-spacing: -0.055em;
+  line-height: 1.05;
+}
+.world-card p {
+  font-size: 14px;
+  color: #bcbcbc;
+}
+.world-close {
+  position: absolute;
+  top: 15px;
+  right: 15px;
+  padding: 10px;
+}
+.destinations {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 5px;
+  margin: 18px 0;
+}
+.destinations button {
+  border: 1px solid #ffffff18;
+  padding: 9px 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-radius: 10px;
+  font-size: 13px;
+  text-align: left;
+  gap: 5px;
+}
+.destinations button:hover {
+  background: #ffffff15;
+  border-color: #fff6;
+}
+.world-settings,
+.exhibit-skills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.world-settings {
+  border-block: 1px solid #fff2;
+  margin: 18px 0;
+  padding: 12px 0;
+  color: #bbb;
+  gap: 4px 13px;
+  font-size: 12px;
+}
+.world-settings button {
+  padding: 6px 0;
+}
+.world-settings button:hover {
+  color: white;
+}
+.exhibit-skills span {
+  padding: 7px 13px;
+  border-radius: 30px;
+  border: 1px solid #fff3;
+  background: #ffffff0d;
+  font-size: 13px;
+}
+.notice,
+.inspect,
+.hints {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  white-space: nowrap;
+}
+.notice {
+  top: 16%;
+  max-width: 90%;
+  white-space: normal;
+}
+.inspect {
+  bottom: 110px;
+}
+.hints {
+  bottom: 30px;
+  color: #ccc;
+  pointer-events: none;
+}
+.obsidian kbd {
+  color: #fff;
+  border: 1px solid #fff3;
+  border-radius: 5px;
+  padding: 2px 6px;
+  font: 11px var(--mono);
+}
+.dial {
+  position: absolute;
+  right: var(--gutter);
+  bottom: 30px;
+  background: radial-gradient(#1118, #111e);
+  backdrop-filter: blur(16px);
+  border: 1px solid #fff4;
+  width: 134px;
+  height: 134px;
+  box-shadow:
+    0 0 0 5px #0002,
+    inset 0 0 0 6px #fff1;
+  border-radius: 50%;
+}
+.dial svg {
+  width: 104px;
+  height: 104px;
+  position: absolute;
+  inset: 0;
+  margin: auto;
+}
+.dial button,
+.dial span {
+  position: absolute;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  width: 12px;
+  height: 12px;
+  display: grid;
+  place-items: center;
+}
+.dial span {
+  top: calc(50% - 6px);
+  left: calc(50% - 6px);
+  pointer-events: none;
+  font-size: 11px;
+  line-height: 1;
+  text-shadow: 0 0 4px #000;
+}
+.dial button:before {
+  content: "";
+  display: block;
+  width: 5px;
+  height: 5px;
+  background: #888;
+  border-radius: 50%;
+}
+.dial button.lit:before,
+.dial button:hover:before {
+  background: white;
+  box-shadow: 0 0 6px white;
+}
+.touch-controls {
+  position: absolute;
+  bottom: 30px;
+  left: var(--gutter);
+  right: var(--gutter);
+  justify-content: space-between;
+  pointer-events: none;
+}
+.touch-controls button {
+  pointer-events: auto;
+}
+.warp {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: radial-gradient(circle, #484848, #030303 65%);
+  animation: veil 0.91s ease-in-out both;
+}
+.warp i {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  border-radius: 50%;
+  background: #fff;
+  width: 3px;
+  height: 3px;
+  box-shadow: 0 0 10px #fff;
+  animation: scatter 0.7s var(--delay) cubic-bezier(0.8, 0, 0.24, 1) both;
+}
+@keyframes scatter {
+  from {
+    transform: rotate(var(--angle)) translateX(70vmax);
+  }
+  50% {
+    transform: rotate(var(--angle)) translateX(2vmin) scaleX(4);
+  }
+  to {
+    transform: rotate(var(--angle)) translateX(70vmax);
+  }
+}
+@keyframes veil {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  42%,
+  58% {
+    opacity: 1;
+  }
+}
+.world-intro,
+.world-card,
+.chapter {
+  animation: walk-in 0.65s var(--flow) both;
+}
+@keyframes walk-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+    filter: blur(8px);
+  }
+  to {
+    filter: none;
+  }
+}
+@media (max-width: 860px), (pointer: coarse) {
+  .dial {
+    bottom: auto;
+    top: 102px;
+    transform: scale(0.84);
+    transform-origin: top right;
+  }
+  .hints {
+    font-size: 10px;
+    gap: 5px;
+    padding: 10px;
+  }
+  .inspect {
+    bottom: 155px;
+  }
+  .world-head button {
+    padding: 10px;
+  }
+  .world-head button span {
+    display: none;
+  }
+}
+@media (max-width: 720px) {
+  .world-brand {
+    font-size: 20px;
+    gap: 5px;
+  }
+  .world-brand small {
+    font-size: 10px;
+  }
+  .world-brand img {
+    width: 24px;
+  }
+  .objective {
+    font-size: 10px;
+  }
+  .world-intro,
+  .touring {
+    width: auto;
+    left: var(--gutter);
+    right: var(--gutter);
+    bottom: 6%;
+  }
+  .world-intro h1 {
+    font-size: clamp(48px, 8.5svh, 72px);
+    margin: 14px 0;
+  }
+  .world-intro h2 {
+    font-size: 39px;
+    margin: 15px 0;
+  }
+  .world-intro p {
+    font-size: 14px;
+  }
+  .world-actions {
+    gap: 6px;
+  }
+  .world-actions button,
+  .touring .world-actions button {
+    font-size: 12px;
+    padding: 12px;
+  }
+  .world-kicker {
+    font-size: 9px;
+  }
+  .world-card {
+    padding: 23px;
+  }
+  .world-card .world-actions {
+    margin-top: 19px;
+  }
+  .world-center.exhibit {
+    place-content: end center;
+    padding: 0 0 5vh;
+  }
+  .world-card h2 {
+    font-size: 30px;
+  }
+  .destinations button {
+    font-size: 12px;
+    padding: 10px 8px;
+  }
+  .obsidian:has(.world-intro) .cinema-shade {
+    background: linear-gradient(#0007, transparent 20%, transparent 30%, #000c 70%, #000e);
+  }
+}
+@media (max-height: 570px) {
+  .world-intro {
+    bottom: 4%;
+    width: min(490px, 90%);
+  }
+  .world-intro h1,
+  .world-intro h2 {
+    font-size: 36px;
+    margin: 9px 0;
+  }
+  .world-intro p {
+    font-size: 13px;
+  }
+  .world-intro .world-actions,
+  .chapter-link {
+    margin: 10px 0;
+  }
+  .world-kicker,
+  .hints {
+    display: none;
+  }
+  .inspect {
+    bottom: 30px;
+  }
+  .dial {
+    top: 73px;
+    transform: scale(0.7);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .obsidian * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+.touch-buttons {
+  display: grid;
+  gap: 10px;
+  touch-action: none;
+}
+.touch-buttons button {
+  touch-action: none;
+}
+@media (max-width: 380px) {
+  .world-head .world-brand small,
+  .world-head .world-brand span {
+    display: none;
+  }
+  .world-intro .world-actions button {
+    padding: 10px 9px;
+    gap: 6px;
+  }
+  .world-intro .world-actions {
+    gap: 5px;
+  }
+  .world-intro .world-actions .bright {
+    margin-left: 0;
+  }
+  .world-intro .world-kicker {
+    font-size: 8px;
+  }
+  .world-card .world-actions button {
+    padding: 10px 11px;
+  }
+}
+@media (max-width: 740px) {
+  .notice {
+    top: 24%;
+    max-width: 57%;
+    left: 34%;
+  }
+}

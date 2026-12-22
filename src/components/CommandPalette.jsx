@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { motion, AnimatePresence } from "motion/react";
+import { motion as Motion, AnimatePresence } from "motion/react";
 import { myEmail, myGithub, mySocials } from "../constants";
 import { ENTER_GAME_EVENT } from "../game/events";
 import { lockScroll, unlockScroll } from "../utils/scrollLock";
@@ -9,7 +9,7 @@ export const OPEN_PALETTE_EVENT = "diff:open-command-palette";
 const SECTIONS = [
   { id: "home", label: "Home", keywords: "hero top start" },
   { id: "about", label: "About", keywords: "bio profile who" },
-  { id: "tech", label: "Tech Talent Tree", keywords: "skills stack rpg" },
+  { id: "tech", label: "Skill tree", keywords: "skills talent stack rpg tech" },
   { id: "projects", label: "Projects", keywords: "work portfolio builds" },
   { id: "experiences", label: "Experience", keywords: "jobs career sunline" },
   { id: "education", label: "Education", keywords: "degree achievements" },
@@ -34,9 +34,7 @@ const CommandPalette = () => {
       label: section.label,
       keywords: section.keywords,
       run: () => {
-        document
-          .getElementById(section.id)
-          ?.scrollIntoView({ behavior: "smooth", block: "start" });
+        document.getElementById(section.id)?.scrollIntoView({ block: "start" });
         return "close";
       },
     }));
@@ -122,12 +120,13 @@ const CommandPalette = () => {
     const term = query.trim().toLowerCase();
     if (!term) return commands;
     return commands.filter((command) =>
-      `${command.label} ${command.keywords}`.toLowerCase().includes(term)
+      `${command.label} ${command.keywords}`.toLowerCase().includes(term),
     );
   }, [commands, query]);
 
   useEffect(() => {
     const handleKeyDown = (event) => {
+      if (document.querySelector("dialog[open]")) return;
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
         setIsOpen((open) => !open);
@@ -153,10 +152,13 @@ const CommandPalette = () => {
     setQuery("");
     setActiveIndex(0);
     setCopied(false);
-    requestAnimationFrame(() => inputRef.current?.focus());
+    const previous = document.activeElement;
+    const frame = requestAnimationFrame(() => inputRef.current?.focus());
 
     lockScroll();
     return () => {
+      cancelAnimationFrame(frame);
+      previous?.focus({ preventScroll: true });
       unlockScroll();
     };
   }, [isOpen]);
@@ -180,13 +182,24 @@ const CommandPalette = () => {
   };
 
   const handleInputKeyDown = (event) => {
-    if (event.key === "ArrowDown") {
+    if (event.key === "Tab") {
+      event.preventDefault();
+      const controls = [
+        ...event.currentTarget.closest('[role="dialog"]').querySelectorAll("input, button"),
+      ];
+      const next = controls.indexOf(document.activeElement) + (event.shiftKey ? -1 : 1);
+      controls[(next + controls.length) % controls.length]?.focus();
+    } else if (event.key === "ArrowDown") {
       event.preventDefault();
       setActiveIndex((index) => Math.min(index + 1, filtered.length - 1));
     } else if (event.key === "ArrowUp") {
       event.preventDefault();
       setActiveIndex((index) => Math.max(index - 1, 0));
-    } else if (event.key === "Enter" && filtered[activeIndex]) {
+    } else if (
+      event.target === inputRef.current &&
+      event.key === "Enter" &&
+      filtered[activeIndex]
+    ) {
       event.preventDefault();
       runCommand(filtered[activeIndex]);
     }
@@ -208,7 +221,7 @@ const CommandPalette = () => {
   return (
     <AnimatePresence>
       {isOpen && (
-        <motion.div
+        <Motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -218,12 +231,13 @@ const CommandPalette = () => {
             if (event.target === event.currentTarget) setIsOpen(false);
           }}
         >
-          <motion.div
+          <Motion.div
             initial={{ opacity: 0, y: -12, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8, scale: 0.98 }}
             transition={{ duration: 0.18, ease: "easeOut" }}
             role="dialog"
+            onKeyDown={handleInputKeyDown}
             aria-modal="true"
             aria-label="Command palette"
             className="w-full max-w-lg overflow-hidden rounded-2xl border border-white/15 bg-midnight/95 shadow-[0_0_60px_rgba(255,255,255,0.08)]"
@@ -237,7 +251,6 @@ const CommandPalette = () => {
                 type="text"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                onKeyDown={handleInputKeyDown}
                 placeholder="Type a command or search..."
                 className="w-full bg-transparent font-mono text-sm text-white outline-none placeholder:text-neutral-500"
                 aria-label="Search commands"
@@ -269,9 +282,7 @@ const CommandPalette = () => {
                         onClick={() => runCommand(command)}
                         onMouseMove={() => setActiveIndex(index)}
                         className={`flex w-full items-center justify-between px-4 py-2.5 text-left text-sm transition-colors ${
-                          isActive
-                            ? "bg-white/10 text-white"
-                            : "text-neutral-300"
+                          isActive ? "bg-white/10 text-white" : "text-neutral-300"
                         }`}
                       >
                         <span className="flex items-center gap-3">
@@ -284,9 +295,7 @@ const CommandPalette = () => {
                           {command.label}
                         </span>
                         {isActive && (
-                          <span className="font-mono text-[10px] text-neutral-500">
-                            ↵
-                          </span>
+                          <span className="font-mono text-[10px] text-neutral-500">↵</span>
                         )}
                       </button>
                     );
@@ -298,17 +307,15 @@ const CommandPalette = () => {
             <div className="flex items-center gap-4 border-t border-white/10 px-4 py-2 font-mono text-[10px] text-neutral-500">
               <span>
                 <span className="rounded border border-white/15 px-1 py-0.5">↑</span>{" "}
-                <span className="rounded border border-white/15 px-1 py-0.5">↓</span>{" "}
-                navigate
+                <span className="rounded border border-white/15 px-1 py-0.5">↓</span> navigate
               </span>
               <span>
-                <span className="rounded border border-white/15 px-1 py-0.5">↵</span>{" "}
-                select
+                <span className="rounded border border-white/15 px-1 py-0.5">↵</span> select
               </span>
               <span className="ml-auto hidden sm:inline">Diff's Portfolio OS</span>
             </div>
-          </motion.div>
-        </motion.div>
+          </Motion.div>
+        </Motion.div>
       )}
     </AnimatePresence>
   );

@@ -11,37 +11,53 @@ import {
 } from "./worldConfig";
 import { gameAudio } from "./audio";
 
-const CharacterMesh = ({ bodyRef, leanRef, armLeftRef, armRightRef }) => (
+const CharacterMesh = ({ bodyRef, leanRef, armLeftRef, armRightRef, legLeftRef, legRightRef }) => (
   <group ref={bodyRef}>
     <group ref={leanRef}>
-      <mesh position={[0, 0.85, 0]} castShadow>
-        <capsuleGeometry args={[0.42, 0.55, 6, 14]} />
-        <meshStandardMaterial color="#e8e4dc" roughness={0.5} />
+      <mesh position={[0, 1.02, 0]} castShadow>
+        <capsuleGeometry args={[0.345, 0.34, 6, 14]} />
+        <meshStandardMaterial color="#d8d8d8" roughness={0.5} />
       </mesh>
       <mesh position={[0, 1.75, 0]} castShadow>
         <sphereGeometry args={[0.36, 20, 20]} />
-        <meshStandardMaterial color="#f4f1ea" roughness={0.4} />
+        <meshStandardMaterial color="#fafafa" roughness={0.4} />
       </mesh>
       {/* visor face — marks the front */}
-      <mesh position={[0, 1.78, 0.27]}>
-        <boxGeometry args={[0.44, 0.16, 0.18]} />
-        <meshStandardMaterial color="#10131a" emissive="#2b6cff" emissiveIntensity={0.5} roughness={0.2} />
+      <mesh position={[0, 1.78, 0.19]} scale={[1, 0.69, 0.75]}>
+        <sphereGeometry args={[0.32, 28, 18]} />
+        <meshStandardMaterial color="#111111" metalness={1} roughness={0.2} />
       </mesh>
       {/* backpack — marks the back */}
-      <mesh position={[0, 1.05, -0.44]} castShadow>
+      <mesh position={[0, 1.05, -0.34]} castShadow>
         <boxGeometry args={[0.46, 0.52, 0.2]} />
-        <meshStandardMaterial color="#b98a52" roughness={0.8} />
+        <meshStandardMaterial color="#141414" metalness={0.6} roughness={0.2} />
       </mesh>
-      <group ref={armLeftRef} position={[-0.52, 1.2, 0]}>
+      <mesh position={[0, 1.16, -0.45]}>
+        <boxGeometry args={[0.27, 0.046, 0.023]} />
+        <meshBasicMaterial toneMapped={false} />
+      </mesh>
+      {[legLeftRef, legRightRef].map((leg, i) => (
+        <group key={i} ref={leg} position={[i ? 0.18 : -0.18, 0.64, 0]}>
+          <mesh position-y={-0.26}>
+            <capsuleGeometry args={[0.14, 0.27, 5, 10]} />
+            <meshStandardMaterial color="#bbb" />
+          </mesh>
+          <mesh position={[0, -0.49, 0.04]} scale={[1, 0.73, 1.52]}>
+            <sphereGeometry args={[0.155, 14, 12]} />
+            <meshStandardMaterial color="#151515" />
+          </mesh>
+        </group>
+      ))}
+      <group ref={armLeftRef} position={[-0.443, 1.2, 0]}>
         <mesh position={[0, -0.28, 0]}>
           <capsuleGeometry args={[0.09, 0.32, 4, 8]} />
-          <meshStandardMaterial color="#d8d2c6" roughness={0.6} />
+          <meshStandardMaterial color="#ddd" roughness={0.6} />
         </mesh>
       </group>
-      <group ref={armRightRef} position={[0.52, 1.2, 0]}>
+      <group ref={armRightRef} position={[0.443, 1.2, 0]}>
         <mesh position={[0, -0.28, 0]}>
           <capsuleGeometry args={[0.09, 0.32, 4, 8]} />
-          <meshStandardMaterial color="#d8d2c6" roughness={0.6} />
+          <meshStandardMaterial color="#ddd" roughness={0.6} />
         </mesh>
       </group>
     </group>
@@ -49,6 +65,9 @@ const CharacterMesh = ({ bodyRef, leanRef, armLeftRef, armRightRef }) => (
 );
 
 const Player = ({
+  destination,
+  paused,
+  still,
   joystickRef,
   cameraMode,
   isInteracting,
@@ -59,6 +78,8 @@ const Player = ({
   onCollect,
 }) => {
   const groupRef = useRef(null);
+  const legLeftRef = useRef(),
+    legRightRef = useRef();
   const bodyRef = useRef(null);
   const leanRef = useRef(null);
   const armLeftRef = useRef(null);
@@ -78,12 +99,12 @@ const Player = ({
   const jumpBufferTimer = useRef(0);
   const jumpHeld = useRef(false);
   const jumpCutApplied = useRef(false);
-  const spawnTime = useRef(0);
+  const initialized = useRef(false);
   const nearIdRef = useRef(null);
 
   // orbit camera state (user-controlled)
-  const camYaw = useRef(Math.PI);
-  const camPitch = useRef(0.42);
+  const camYaw = useRef(destination ? -0.18 : 0.08);
+  const camPitch = useRef(destination ? 0.24 : 0.185);
   const dragging = useRef(false);
   const recenterRef = useRef(false);
   const cameraIdleTime = useRef(0);
@@ -105,6 +126,7 @@ const Player = ({
   // keyboard
   useEffect(() => {
     const down = (e) => {
+      if (e.key === " " && e.target.closest?.("button")) return;
       keys.current[e.key.toLowerCase()] = true;
       if (e.key === " ") {
         e.preventDefault();
@@ -116,9 +138,16 @@ const Player = ({
       keys.current[e.key.toLowerCase()] = false;
       if (e.key === " ") jumpHeld.current = false;
     };
+    const clear = () => {
+      keys.current = {};
+      jumpHeld.current = false;
+      dragging.current = false;
+    };
+    window.addEventListener("blur", clear);
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);
     return () => {
+      window.removeEventListener("blur", clear);
       window.removeEventListener("keydown", down);
       window.removeEventListener("keyup", up);
     };
@@ -142,7 +171,7 @@ const Player = ({
       camPitch.current = THREE.MathUtils.clamp(
         camPitch.current - (e.clientY - lastY) * 0.004,
         0.1,
-        1.15
+        1.15,
       );
       lastX = e.clientX;
       lastY = e.clientY;
@@ -162,6 +191,10 @@ const Player = ({
 
   // expose a recenter trigger through the shared player-state ref
   useEffect(() => {
+    playerStateRef.current.jump = (held) => {
+      jumpHeld.current = held;
+      if (held) jumpBufferTimer.current = TUNING.jumpBufferTime;
+    };
     playerStateRef.current.requestRecenter = () => {
       recenterRef.current = true;
       cameraIdleTime.current = TUNING.cameraAutoRecenterDelay;
@@ -173,13 +206,22 @@ const Player = ({
     if (!group) return;
     const delta = Math.min(rawDelta, 0.05);
 
-    // --- spawn drop-in --------------------------------------------------
-    if (spawnTime.current < 1) {
-      spawnTime.current += delta * 1.2;
-      yOffset.current = (1 - Math.min(spawnTime.current, 1) ** 2) * 8;
+    if (paused) {
+      jumpBufferTimer.current = 0;
+      return;
     }
-    const controllable = spawnTime.current >= 1 && !isInteracting;
-
+    if (!initialized.current) {
+      initialized.current = true;
+      if (destination || still) {
+        camera.position.set(
+          group.position.x + Math.sin(camYaw.current) * 8,
+          getGroundHeight(group.position.x, group.position.z) + 4,
+          group.position.z + 8,
+        );
+        camera.lookAt(group.position.x, group.position.y + 1.4, group.position.z);
+      }
+    }
+    const controllable = !isInteracting;
     // --- read input -----------------------------------------------------
     const k = keys.current;
     let fwd = (k.w || k.arrowup ? 1 : 0) - (k.s || k.arrowdown ? 1 : 0);
@@ -196,7 +238,7 @@ const Player = ({
     }
 
     // camera-relative movement basis
-    const yaw = camYaw.current;
+    const yaw = cameraMode === "tactical" ? 0 : camYaw.current;
     const fX = -Math.sin(yaw);
     const fZ = -Math.cos(yaw);
     const rX = Math.cos(yaw);
@@ -223,6 +265,17 @@ const Player = ({
     group.position.x += velocity.current.x * delta;
     group.position.z += velocity.current.y * delta;
 
+    for (const {
+      position: [x, z],
+    } of LOCATIONS_RESOLVED) {
+      const dx = group.position.x - x,
+        dz = group.position.z - z,
+        d = Math.hypot(dx, dz);
+      if (d < 1.76 && d > 0) {
+        group.position.x = x + (dx * 1.76) / d;
+        group.position.z = z + (dz * 1.76) / d;
+      }
+    }
     // island edge clamp
     const radial = Math.hypot(group.position.x, group.position.z);
     if (radial > TUNING.islandRadius - 2) {
@@ -283,7 +336,9 @@ const Player = ({
       const speedRatio = THREE.MathUtils.clamp(speed / TUNING.runSpeed, 0, 1);
       const bob = isMoving
         ? Math.abs(gait) * THREE.MathUtils.lerp(0.07, 0.14, speedRatio)
-        : Math.sin(state.clock.elapsedTime * 2) * 0.03;
+        : still
+          ? 0
+          : Math.sin(state.clock.elapsedTime * 2) * 0.03;
       leanRef.current.position.y = bob;
 
       const lean = isMoving ? speedRatio * 0.18 : 0;
@@ -291,7 +346,8 @@ const Player = ({
         ? -THREE.MathUtils.clamp(turnDelta, -0.9, 0.9) * speedRatio * 0.16
         : 0;
       leanRef.current.rotation.x += (lean - leanRef.current.rotation.x) * Math.min(1, delta * 8);
-      leanRef.current.rotation.z += (turnLean - leanRef.current.rotation.z) * Math.min(1, delta * 10);
+      leanRef.current.rotation.z +=
+        (turnLean - leanRef.current.rotation.z) * Math.min(1, delta * 10);
 
       // squash / stretch
       let sx = 1;
@@ -310,11 +366,21 @@ const Player = ({
       bodyRef.current.scale.z = bodyRef.current.scale.x;
       bodyRef.current.scale.y += (sy - bodyRef.current.scale.y) * Math.min(1, delta * 18);
     }
-    const swingAmount = THREE.MathUtils.lerp(0.55, 1.05, THREE.MathUtils.clamp(speed / TUNING.runSpeed, 0, 1));
+    const swingAmount = THREE.MathUtils.lerp(
+      0.55,
+      1.05,
+      THREE.MathUtils.clamp(speed / TUNING.runSpeed, 0, 1),
+    );
     const swing = isMoving ? Math.sin(walkTime.current * 2.25) * swingAmount : 0;
-    if (armLeftRef.current) armLeftRef.current.rotation.x += (swing - armLeftRef.current.rotation.x) * Math.min(1, delta * 14);
-    if (armRightRef.current) armRightRef.current.rotation.x += (-swing - armRightRef.current.rotation.x) * Math.min(1, delta * 14);
+    if (armLeftRef.current)
+      armLeftRef.current.rotation.x +=
+        (swing - armLeftRef.current.rotation.x) * Math.min(1, delta * 14);
+    if (armRightRef.current)
+      armRightRef.current.rotation.x +=
+        (-swing - armRightRef.current.rotation.x) * Math.min(1, delta * 14);
 
+    legLeftRef.current.rotation.x = -armLeftRef.current.rotation.x * 0.78;
+    legRightRef.current.rotation.x = -armRightRef.current.rotation.x * 0.78;
     // dust when moving on ground
     if (dustRef.current) {
       dustRef.current.visible = isMoving && grounded.current;
@@ -347,7 +413,7 @@ const Player = ({
       const focusBlend = 1 - Math.exp(-TUNING.cameraFocusDamping * delta);
       cameraFocus.current.addScaledVector(
         tmp3,
-        ((focusDistance - TUNING.cameraDeadZone) / focusDistance) * focusBlend
+        ((focusDistance - TUNING.cameraDeadZone) / focusDistance) * focusBlend,
       );
     }
     cameraFocus.current.y +=
@@ -371,23 +437,19 @@ const Player = ({
       tmp2.set(group.position.x, group.position.y + 1, group.position.z);
       smoothLookAt(tmp2, 10);
     } else {
-      if (isMoving && grounded.current && !dragging.current) {
+      if (isMoving && fwd > 0 && !strafe && grounded.current && !dragging.current) {
         cameraIdleTime.current += delta;
       } else if (!recenterRef.current) {
         cameraIdleTime.current = 0;
       }
 
-      if (
-        recenterRef.current ||
-        cameraIdleTime.current >= TUNING.cameraAutoRecenterDelay
-      ) {
+      if (recenterRef.current || cameraIdleTime.current >= TUNING.cameraAutoRecenterDelay) {
         const targetYaw = group.rotation.y + Math.PI;
         const yawDelta = Math.atan2(
           Math.sin(targetYaw - camYaw.current),
-          Math.cos(targetYaw - camYaw.current)
+          Math.cos(targetYaw - camYaw.current),
         );
-        camYaw.current +=
-          yawDelta * (1 - Math.exp(-TUNING.cameraAutoRecenterSpeed * delta));
+        camYaw.current += yawDelta * (1 - Math.exp(-TUNING.cameraAutoRecenterSpeed * delta));
         if (Math.abs(yawDelta) < 0.015) recenterRef.current = false;
       }
 
@@ -397,7 +459,7 @@ const Player = ({
       tmp.set(
         cameraFocus.current.x + Math.sin(cameraYaw) * horiz,
         cameraFocus.current.y + vert,
-        cameraFocus.current.z + Math.cos(cameraYaw) * horiz
+        cameraFocus.current.z + Math.cos(cameraYaw) * horiz,
       );
 
       // Pull the camera in front of opaque world geometry instead of letting
@@ -428,9 +490,7 @@ const Player = ({
             parent = parent.parent;
           }
 
-          const materials = Array.isArray(object.material)
-            ? object.material
-            : [object.material];
+          const materials = Array.isArray(object.material) ? object.material : [object.material];
           if (materials.some((material) => material?.transparent)) return;
           colliders.push(object);
         });
@@ -447,15 +507,9 @@ const Player = ({
         cameraRaycaster.camera = camera;
         cameraRaycaster.near = 0.15;
         cameraRaycaster.far = desiredDistance;
-        const obstruction = cameraRaycaster.intersectObjects(
-          cameraColliders.current,
-          false
-        )[0];
+        const obstruction = cameraRaycaster.intersectObjects(cameraColliders.current, false)[0];
         collisionDistance.current = obstruction
-          ? Math.max(
-              TUNING.cameraMinDistance,
-              obstruction.distance - TUNING.cameraCollisionPadding
-            )
+          ? Math.max(TUNING.cameraMinDistance, obstruction.distance - TUNING.cameraCollisionPadding)
           : desiredDistance;
         collisionCheckTimer.current = 0.06;
       }
@@ -485,7 +539,10 @@ const Player = ({
     if (controllable) {
       for (const c of COLLECTIBLES) {
         if (collectedRef.current.has(c.id)) continue;
-        if (Math.hypot(group.position.x - c.position[0], group.position.z - c.position[1]) < TUNING.collectReach) {
+        if (
+          Math.hypot(group.position.x - c.position[0], group.position.z - c.position[1]) <
+          TUNING.collectReach
+        ) {
           onCollect(c.id);
         }
       }
@@ -507,10 +564,18 @@ const Player = ({
     }
   });
 
+  const [x, z] = destination ? [destination.position[0], destination.position[1] + 2.6] : SPAWN;
   return (
-    <group ref={groupRef} position={[SPAWN[0], 8, SPAWN[1]]} rotation={[0, Math.PI, 0]}>
-      <pointLight position={[0, 2.6, 0.4]} intensity={6} distance={9} decay={2} color="#fff2d8" />
-      <CharacterMesh bodyRef={bodyRef} leanRef={leanRef} armLeftRef={armLeftRef} armRightRef={armRightRef} />
+    <group ref={groupRef} position={[x, getGroundHeight(x, z), z]} rotation={[0, Math.PI, 0]}>
+      <pointLight position={[0, 2.6, 0.4]} intensity={3.5} distance={9} decay={2} color="#fff" />
+      <CharacterMesh
+        legLeftRef={legLeftRef}
+        legRightRef={legRightRef}
+        bodyRef={bodyRef}
+        leanRef={leanRef}
+        armLeftRef={armLeftRef}
+        armRightRef={armRightRef}
+      />
       {/* contact shadow */}
       <mesh rotation-x={-Math.PI / 2} position={[0, 0.02, 0]}>
         <circleGeometry args={[0.55, 24]} />
@@ -525,7 +590,7 @@ const Player = ({
       <group ref={dustRef} visible={false}>
         <mesh position={[0, 0.1, -0.4]}>
           <sphereGeometry args={[0.12, 6, 6]} />
-          <meshBasicMaterial color="#d8cbb0" transparent opacity={0.3} />
+          <meshBasicMaterial color="#fff" transparent opacity={0.3} />
         </mesh>
       </group>
     </group>

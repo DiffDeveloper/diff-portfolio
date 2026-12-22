@@ -1,0 +1,541 @@
+.network {
+  position: relative;
+  isolation: isolate;
+  border: 1px solid #303030;
+  border-radius: 24px;
+  background: radial-gradient(ellipse at 50% 50%, #242424 0%, #111 32%, #0a0a0a 78%);
+  overflow: hidden;
+  container-type: inline-size;
+}
+.network::before,
+.network::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+}
+.network::before {
+  background: radial-gradient(#fff2 0.7px, transparent 1px) 50% 50%/19px 19px;
+  mask-image: linear-gradient(90deg, #0003, #000, #0003);
+}
+.network::after {
+  background: radial-gradient(ellipse at top, #fff1, transparent 53%);
+  opacity: 0.4;
+}
+.atlas {
+  overflow: clip;
+  user-select: none;
+}
+.star-map {
+  display: grid;
+  grid-template-columns: 36% 28% 36%;
+  grid-template-rows: repeat(3, clamp(154px, 16cqw, 190px));
+  position: relative;
+  transition: transform 0.44s var(--flow);
+}
+.enlarged {
+  cursor: grab;
+  touch-action: none;
+}
+.enlarged:active {
+  cursor: grabbing;
+}
+.enlarged:active .star-map {
+  transition: none;
+}
+.connections {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+.connections path {
+  fill: none;
+  stroke: #575757;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.connections circle {
+  fill: #aaa;
+  stroke: #222;
+  stroke-width: 3;
+}
+.connections .current {
+  stroke: white;
+  stroke-dasharray: 2 213;
+  stroke-linecap: round;
+  animation: conduct 4s linear infinite;
+  filter: drop-shadow(0 0 3px white);
+}
+.conducting path:first-child,
+.conducting circle {
+  stroke: white;
+  filter: drop-shadow(0 0 4px #fffa);
+}
+.conducting .current {
+  stroke-dasharray: 12 90;
+  animation-duration: 1.6s;
+}
+@keyframes conduct {
+  to {
+    stroke-dashoffset: -215;
+  }
+}
+.nucleus {
+  grid-area: 1/2/4/3;
+  position: relative;
+  align-self: center;
+  justify-self: center;
+  display: grid;
+  justify-items: center;
+  z-index: 1;
+  border-radius: 50%;
+}
+.orb,
+.orb::before,
+.orb::after {
+  display: block;
+  border-radius: 50%;
+  border: 1px solid #ffffff35;
+}
+.orb {
+  position: relative;
+  width: clamp(126px, 15cqw, 174px);
+  aspect-ratio: 1;
+  background: radial-gradient(#444, #0a0a0a 58%, #171717 60%, #161616aa 61%);
+  box-shadow:
+    0 0 50px #fff1,
+    inset 0 0 18px #ffffff0d;
+  transition: scale 0.5s var(--flow);
+}
+.orb:before,
+.orb:after {
+  content: "";
+  position: absolute;
+  inset: -9%;
+  border-style: dashed;
+  opacity: 0.6;
+  animation: revolve 90s linear infinite;
+}
+.orb:after {
+  inset: -17%;
+  border-style: solid;
+  border-color: #fff1 #ffffff4a #fff1 #fff1;
+  animation: revolve 11s linear infinite reverse;
+}
+.orb i {
+  position: absolute;
+  inset: 14%;
+  border-radius: 50%;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 26% 15%, #fff, #fff0 30%),
+    radial-gradient(ellipse at 68% 73%, #000 16%, transparent 54%),
+    conic-gradient(from 10deg, #222, #ddd, #111, #030303, #aaa, #333, #fff, #222);
+  box-shadow:
+    inset 0 0 5px white,
+    0 0 22px #fff4;
+  animation: pulse-core 5s ease-in-out infinite alternate;
+}
+.orb i:before,
+.orb i:after {
+  content: "";
+  position: absolute;
+  inset: -15%;
+  background: radial-gradient(
+    ellipse 65% 42% at 50% 25%,
+    transparent 47%,
+    #eee 49%,
+    #999 51%,
+    #070707 58%,
+    #000 72%,
+    #eee 78%,
+    #222 80%,
+    transparent 85%
+  );
+  animation: revolve 15s linear infinite;
+}
+.orb i:after {
+  animation-direction: reverse;
+  animation-duration: 22s;
+  mix-blend-mode: screen;
+}
+.complete .orb,
+.nucleus:hover .orb {
+  box-shadow: 0 0 70px #fff6;
+  scale: 1.06;
+}
+@keyframes revolve {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes pulse-core {
+  from {
+    scale: 0.93;
+  }
+  to {
+    scale: 1.04;
+  }
+}
+.nucleus strong,
+.nucleus small {
+  position: absolute;
+  top: 126%;
+  width: max-content;
+}
+.nucleus strong {
+  font-size: 17px;
+  letter-spacing: -0.04em;
+  font-weight: 550;
+}
+.nucleus small,
+.skill-kicker,
+.branch-name {
+  font: 11px var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.nucleus small {
+  top: calc(126% + 29px);
+  color: #aaa;
+}
+.limb {
+  position: relative;
+  align-self: center;
+  padding: 0 1cqw 0 2.6cqw;
+  transition: opacity 0.4s;
+  min-width: 0;
+}
+.limb:nth-child(even) {
+  padding: 0 2.6cqw 0 1cqw;
+}
+.limb.muted {
+  opacity: 0.49;
+}
+.branch-name {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  letter-spacing: 0.08em;
+  min-height: 32px;
+  font-size: 12px;
+}
+.branch-name span,
+.branch-name svg {
+  color: #898989;
+}
+.branch-name:hover,
+.visited .branch-name {
+  text-shadow: 0 0 12px #fff9;
+}
+.branch-name:hover svg,
+.visited .branch-name span {
+  color: white;
+}
+.constellation {
+  display: flex;
+  gap: 4px;
+  justify-content: space-between;
+  max-width: 100%;
+  margin-top: 9px;
+}
+.constellation button {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 9px;
+  font-size: clamp(10px, 1.04cqw, 12px);
+  letter-spacing: -0.025em;
+  color: #bfbfbf;
+  transition:
+    transform 0.42s var(--flow),
+    color 0.3s;
+  white-space: nowrap;
+}
+.skill-disc {
+  position: relative;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: clamp(35px, 4cqw, 46px);
+  aspect-ratio: 1;
+  background: linear-gradient(145deg, #292929, #101010 70%);
+  border: 1px solid #454545;
+  box-shadow:
+    0 4px 12px #0006,
+    inset 0 1px #ffffff14;
+  transition: 0.4s var(--flow);
+}
+.skill-disc img {
+  width: 53%;
+  height: 53%;
+  object-fit: contain;
+  filter: grayscale(1) brightness(1.24) contrast(0.82) drop-shadow(0 0 1px #fff6);
+}
+.skill-disc b {
+  font: 13px var(--mono);
+}
+.constellation button:is(:hover, :focus-visible) {
+  transform: translateY(-5px) scale(1.08);
+  color: #fff;
+}
+.constellation button:is(:hover, :focus-visible) .skill-disc,
+.visited .skill-disc {
+  box-shadow:
+    0 0 17px #fff2,
+    inset 0 0 7px #fff2;
+  border-color: #ccc;
+}
+.constellation button:is(:hover, :focus-visible) img,
+.skill-details img {
+  filter: none;
+}
+.atlas-tools,
+.atlas-tools div {
+  display: flex;
+  align-items: center;
+}
+.atlas-tools {
+  border-top: 1px solid #ffffff14;
+  justify-content: space-between;
+  padding: 12px 2.6cqw;
+  color: #aaa;
+  font-size: 13px;
+  gap: 12px;
+}
+.atlas-tools div {
+  border-radius: 30px;
+  background: #121212;
+  border: 1px solid #333;
+  overflow: hidden;
+}
+.atlas-tools button {
+  min-width: 36px;
+  height: 34px;
+  font-size: 18px;
+  color: white;
+  outline-offset: -4px;
+}
+.atlas-tools button:nth-child(2) {
+  font: 11px var(--mono);
+}
+.atlas-tools button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.atlas-tools button:hover {
+  background: #fff1;
+}
+.skill-details {
+  width: min(92vw, 445px);
+  border: 1px solid #ffffff30;
+  background: linear-gradient(140deg, #202020ed, #090909f5);
+  box-shadow: 0 18px 60px #0009;
+  backdrop-filter: blur(26px);
+}
+.skill-details > div {
+  padding: 36px 28px 26px;
+}
+.skill-kicker {
+  color: #aaa;
+}
+.skill-details h3,
+.proof {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.skill-details h3 {
+  font-size: 32px;
+  letter-spacing: -0.055em;
+  font-weight: 560;
+  margin: 19px 0 14px;
+}
+.skill-details p {
+  color: #c5c5c5;
+  line-height: 1.65;
+  font-size: 15px;
+  margin-bottom: 20px;
+}
+.proof {
+  width: 100%;
+  border-top: 1px solid #ffffff26;
+  padding: 13px 0;
+  text-align: left;
+  font-size: 14px;
+}
+.proof:hover {
+  color: #ccc;
+}
+.proof svg {
+  margin-left: auto;
+}
+.proof img {
+  width: 48px;
+  height: 32px;
+  object-fit: cover;
+  border-radius: 5px;
+}
+.skill-details .pill,
+.used {
+  margin-top: 20px;
+}
+@container (max-width:960px) {
+  .star-map {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto;
+    gap: 30px 5%;
+    padding: 35px 4%;
+  }
+  .nucleus {
+    grid-area: 1/1/2/3;
+    margin: 10px 0 68px;
+  }
+  .limb,
+  .limb:nth-child(even) {
+    padding: 0;
+  }
+  .connections {
+    display: none;
+  }
+  .star-map:before {
+    content: "";
+    position: absolute;
+    inset: 120px 50% 70px;
+    width: 1px;
+    background: linear-gradient(#fff6, #fff1);
+  }
+  .limb:before {
+    content: "";
+    position: absolute;
+    top: 15px;
+    right: 105.8%;
+    border-radius: 50%;
+    width: 6px;
+    height: 6px;
+    transform: translateX(50%);
+    background: #ddd;
+    box-shadow: 0 0 9px white;
+  }
+  .limb:nth-child(odd):before {
+    display: none;
+  }
+}
+@container (max-width:715px) {
+  .star-map {
+    display: flex;
+    flex-direction: column;
+    gap: 26px;
+    padding: 32px 6% 35px 10%;
+  }
+  .nucleus {
+    align-self: center;
+    transform: translateX(-2cqw);
+  }
+  .star-map:before {
+    inset: 106px 50% 85px 5%;
+    background: none;
+    border-left: 1px solid #ffffff42;
+    border-top: 1px solid #ffffff42;
+    border-radius: 26px 0 0;
+    width: auto;
+  }
+  .limb {
+    width: 100%;
+  }
+  .limb:before,
+  .limb:nth-child(odd):before {
+    display: block;
+    right: auto;
+    left: -5cqw;
+    transform: translateX(-40%);
+  }
+  .constellation {
+    justify-content: flex-start;
+    gap: 16px 0;
+    flex-wrap: wrap;
+  }
+  .constellation button {
+    width: 16.66%;
+    font-size: 11px;
+  }
+  .skill-disc {
+    width: 39px;
+  }
+  .atlas-tools {
+    padding: 14px 5%;
+    font-size: 12px;
+  }
+  .atlas-tools div {
+    display: none;
+  }
+  .enlarged {
+    touch-action: auto;
+  }
+  .star-map {
+    transform: none !important;
+  }
+}
+@container (max-width:438px) {
+  .constellation button {
+    width: 25%;
+  }
+}
+@media (max-width: 720px) {
+  .tree .text-action {
+    font-size: 12px;
+    gap: 6px;
+  }
+  .tree .section-head h2 {
+    font-size: clamp(25px, 7vw, 36px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .network *,
+  .network *::before,
+  .network *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+.skill-details .dismiss {
+  position: absolute;
+  top: 0;
+  right: 0;
+  margin: 16px;
+}
+
+.skill-disc
+  img:is(
+    [src*="mysql"],
+    [src*="postgre"],
+    [src*="nextjs"],
+    [src*="github"],
+    [src*="threejs"],
+    [src*="kubernetes"],
+    [src*="turbo"]
+  ) {
+  filter: grayscale(1) invert(1) brightness(1.24);
+}
+.skill-disc img[src*="nestjs"] {
+  filter: grayscale(1) brightness(2.75);
+}
+.skill-disc img[src*="springboot"] {
+  filter: grayscale(1) contrast(0.92);
+}
+.constellation button:is(:hover, :focus-visible) img:is([src*="springboot"], [src*="nestjs"]) {
+  filter: none;
+}
+.atlas-tools button:disabled,
+.obsidian button:disabled {
+  cursor: default;
+}
+@media (max-width: 740px) {
+  .constellation button {
+    min-height: 52px;
+  }
+}

@@ -1,4 +1,4 @@
-import { motion, useReducedMotion } from "motion/react";
+import { motion as Motion, useReducedMotion } from "motion/react";
 import { memo, useEffect, useMemo, useState } from "react";
 import { twMerge } from "tailwind-merge";
 
@@ -121,7 +121,7 @@ const BackgroundBeams = memo(({ className = "" }) => {
         ))}
 
         {animatedEntries.map((entry, index) => (
-          <motion.path
+          <Motion.path
             key={`beam-${index}`}
             d={entry.path}
             stroke={`url(#beam-gradient-${index})`}
@@ -132,7 +132,7 @@ const BackgroundBeams = memo(({ className = "" }) => {
 
         <defs>
           {animatedEntries.map((_, index) => (
-            <motion.linearGradient
+            <Motion.linearGradient
               id={`beam-gradient-${index}`}
               key={`gradient-${index}`}
               initial={{ x1: "0%", x2: "0%", y1: "0%", y2: "0%" }}
@@ -161,7 +161,7 @@ const BackgroundBeams = memo(({ className = "" }) => {
               <stop stopColor="#ffffff" />
               <stop offset="36%" stopColor="#cfcfcf" />
               <stop offset="100%" stopColor="#cfcfcf" stopOpacity="0" />
-            </motion.linearGradient>
+            </Motion.linearGradient>
           ))}
         </defs>
       </svg>

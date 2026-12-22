@@ -1,4 +1,4 @@
-import { motion } from "motion/react";
+import { motion as Motion } from "motion/react";
 
 const joinClasses = (...classes) => classes.filter(Boolean).join(" ");
 
@@ -29,7 +29,7 @@ export const PinContainer = ({
       )}
       {...wrapperProps}
     >
-      <motion.div
+      <Motion.div
         className={joinClasses(
           "relative rounded-2xl border border-white/20 bg-midnight/60 p-4 sm:p-5 shadow-[0_12px_30px_rgba(0,0,0,0.55)] backdrop-blur-sm transition-colors duration-300 will-change-transform group-active/pin:border-white/55 group-focus-visible/pin:border-white/55 md:group-hover/pin:border-white/50",
           className
@@ -39,7 +39,7 @@ export const PinContainer = ({
         whileTap={{ rotateX: 10, scale: 0.98, y: -1 }}
       >
         {children}
-      </motion.div>
+      </Motion.div>
 
       <PinPerspective title={title} />
     </Wrapper>
@@ -57,17 +57,17 @@ const PinPerspective = ({ title }) => {
 
       <div className="absolute inset-x-0 bottom-1 flex justify-center opacity-0 transition-opacity duration-300 group-active/pin:opacity-100 group-focus-visible/pin:opacity-100 md:bottom-[-2.6rem] md:group-hover/pin:opacity-100">
         <div className="relative h-14 w-40 [transform:rotateX(70deg)] sm:h-20 sm:w-52 md:h-24 md:w-56">
-          <motion.div
+          <Motion.div
             className="absolute left-1/2 top-1/2 size-16 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/18 blur-lg sm:size-20 md:size-24 md:blur-xl"
             animate={{ opacity: [0, 0.8, 0], scale: [0.35, 1.1, 1.45] }}
             transition={{ duration: 3.8, repeat: Infinity, ease: "easeOut" }}
           />
-          <motion.div
+          <Motion.div
             className="absolute left-1/2 top-1/2 size-16 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/16 blur-lg sm:size-20 md:size-24 md:blur-xl"
             animate={{ opacity: [0, 0.7, 0], scale: [0.35, 1.1, 1.45] }}
             transition={{ duration: 3.8, repeat: Infinity, ease: "easeOut", delay: 1.2 }}
           />
-          <motion.div
+          <Motion.div
             className="absolute left-1/2 top-1/2 size-16 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/14 blur-lg sm:size-20 md:size-24 md:blur-xl"
             animate={{ opacity: [0, 0.65, 0], scale: [0.35, 1.1, 1.45] }}
             transition={{ duration: 3.8, repeat: Infinity, ease: "easeOut", delay: 2.4 }}

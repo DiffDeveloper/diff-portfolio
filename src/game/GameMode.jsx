@@ -1,19 +1,23 @@
-import { Component, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Emphasis } from "../components/Highlights";
+import { Component, useCallback, useEffect, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import World from "./World";
 import Player from "./Player";
-import { useProgress } from "./useProgress";
+import Icon from "../components/Icon";
+import Director from "./Director";
+import "./world.css";
 import { gameAudio } from "./audio";
 import {
   COLLECTIBLES,
+  PATHS,
+  SPAWN,
+  TOUR,
+  STOP_SECONDS,
   LOCATIONS_RESOLVED,
   SKILL_LOCATION_IDS,
   getGroundHeight,
 } from "./worldConfig";
 import { lockScroll, unlockScroll } from "../utils/scrollLock";
-
-const TUTORIAL_KEY = "diff-world-tutorial-seen";
-const MINIMAP_SCALE = 1.9;
 
 const FirstFrameNotifier = ({ onFirstFrame }) => {
   const done = useRef(false);
@@ -86,406 +90,606 @@ const Joystick = ({ joystickRef }) => {
   );
 };
 
-const Minimap = ({ playerStateRef, discovered }) => {
+function MapDial({ player, discovered, go }) {
   const dot = useRef(null);
   useEffect(() => {
     let raf;
     const loop = () => {
-      if (dot.current) {
-        const { x, z, rot } = playerStateRef.current;
-        dot.current.style.transform = `translate(calc(-50% + ${x * MINIMAP_SCALE}px), calc(-50% + ${z * MINIMAP_SCALE}px)) rotate(${Math.PI - rot}rad)`;
-      }
+      const { x, z, rot } = player.current;
+      dot.current.style.transform =
+        "translate(" + x * 1.93 + "px," + z * 1.93 + "px) rotate(" + (Math.PI - rot) + "rad)";
       raf = requestAnimationFrame(loop);
     };
     loop();
     return () => cancelAnimationFrame(raf);
-  }, [playerStateRef]);
+  }, [player]);
   return (
-    <div className="relative h-40 w-40 rounded-full border border-white/20 bg-black/50" aria-hidden="true">
-      {LOCATIONS_RESOLVED.map((l) => (
-        <span
-          key={l.id}
-          className="absolute h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full"
-          style={{
-            left: `calc(50% + ${l.position[0] * MINIMAP_SCALE}px)`,
-            top: `calc(50% + ${l.position[1] * MINIMAP_SCALE}px)`,
-            background: discovered.has(l.id) ? "#ffe9a8" : "#5a5a5a",
-          }}
+    <div className="dial" aria-label="Island map">
+      <svg viewBox="-27 -27 54 54" aria-hidden="true">
+        {PATHS.map((path, i) => (
+          <polyline
+            key={i}
+            points={path.join(" ")}
+            fill="none"
+            stroke="#ffffff55"
+            strokeWidth={0.35}
+          />
+        ))}
+      </svg>
+      {LOCATIONS_RESOLVED.map(({ id, position: [x, z], subtitle }) => (
+        <button
+          key={id}
+          title={subtitle}
+          aria-label={"Teleport to " + subtitle}
+          className={discovered.has(id) ? "lit" : ""}
+          onClick={() => go(id)}
+          style={{ left: "calc(50% + " + x * 1.93 + "px)", top: "calc(50% + " + z * 1.93 + "px)" }}
         />
       ))}
-      <span ref={dot} className="absolute left-1/2 top-1/2 text-[10px] leading-none text-white">
-        ▲
-      </span>
+      <span ref={dot}>▲</span>
     </div>
   );
-};
-
-const GameMode = ({ onExit, onNavigate }) => {
-  const joystickRef = useRef({ x: 0, z: 0 });
-  const playerStateRef = useRef({ x: 0, z: 0, rot: Math.PI });
-  const interactionPointRef = useRef(null);
-  const collectedRef = useRef(new Set());
-  const toastTimer = useRef(null);
-
-  const [status, setStatus] = useState("booting");
-  const [worldKey, setWorldKey] = useState(0);
-  const [nearId, setNearId] = useState(null);
-  const [cameraMode, setCameraMode] = useState("follow");
-  const [activePanel, setActivePanel] = useState(null);
-  const [paused, setPaused] = useState(false);
-  const [muted, setMuted] = useState(false);
-  const [toast, setToast] = useState(null);
-  const [showTutorial, setShowTutorial] = useState(() => {
-    try {
-      return !localStorage.getItem(TUTORIAL_KEY);
-    } catch {
-      return true;
+}
+function IslandMap({ go, discovered }) {
+  return (
+    <div className="destinations">
+      {LOCATIONS_RESOLVED.map((loc) => (
+        <button key={loc.id} onClick={() => go(loc.id)}>
+          <span>{loc.id === "root" ? "Talent core" : loc.subtitle}</span>
+          <span>{discovered.has(loc.id) ? "✓" : "↗"}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+const place = (id) => LOCATIONS_RESOLVED.find((loc) => loc.id === id);
+const total = TOUR.length * STOP_SECONDS;
+const isTour = (mode) => mode === "tour" || mode === "end";
+function useTour(mode, setMode) {
+  const time = useRef(0);
+  const bar = useRef(null);
+  const [stop, setStop] = useState(0);
+  const [hold, setHold] = useState(false);
+  useEffect(() => {
+    if (mode !== "tour" || hold) return;
+    let raf, previous;
+    function step(now) {
+      if (!document.hidden && previous) time.current += (now - previous) / 1000;
+      previous = document.hidden ? null : now;
+      if (bar.current)
+        bar.current.style.transform = "scaleX(" + Math.min(1, time.current / total) + ")";
+      const index = Math.min(TOUR.length - 1, Math.floor(time.current / STOP_SECONDS));
+      if (stop !== index) setStop(index);
+      if (time.current >= total) {
+        time.current = total - 0.001;
+        setMode("end");
+        return;
+      }
+      raf = requestAnimationFrame(step);
     }
-  });
+    function visibility() {
+      previous = null;
+    }
+    document.addEventListener("visibilitychange", visibility);
+    raf = requestAnimationFrame(step);
+    return () => {
+      cancelAnimationFrame(raf);
+      document.removeEventListener("visibilitychange", visibility);
+    };
+  }, [hold, mode, stop, setMode]);
+  function seek(index) {
+    if (index === TOUR.length) {
+      time.current = total - 0.001;
+      setMode("end");
+      return;
+    }
+    time.current = index * STOP_SECONDS;
+    if (bar.current) bar.current.style.transform = "scaleX(" + time.current / total + ")";
+    setStop(index);
+    setMode("tour");
+  }
+  return { stop, hold, setHold, seek, time, bar };
+}
 
-  const { discovered, collected, discover, collect, reset } = useProgress();
-  const [isCoarse] = useState(
-    () => typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches
+function GameMode({ onExit, onNavigate, destination, progress }) {
+  const joystickRef = useRef({ x: 0, z: 0 });
+  const player = useRef({ x: SPAWN[0], z: SPAWN[1], rot: Math.PI });
+  const focus = useRef(null);
+  const collectedRef = useRef(progress.collected);
+  const timer = useRef();
+  const jumpTimer = useRef();
+  const container = useRef();
+  const [mode, setMode] = useState(place(destination) ? "explore" : "welcome");
+  const [arrival, setArrival] = useState({ loc: place(destination), order: 0 });
+  const [status, setStatus] = useState("booting");
+  const [attempt, setAttempt] = useState(0);
+  const [near, setNear] = useState(null);
+  const resetLocation = useRef(null);
+  const [panel, setPanel] = useState(null);
+  const [menu, setMenu] = useState(false);
+  const [toast, setToast] = useState("");
+  const [camera, setCamera] = useState("follow");
+  const [muted, setMuted] = useState(true);
+  const [fading, setFading] = useState(false);
+  const [simple, setSimple] = useState(
+    () => window.matchMedia("(pointer:coarse), (max-width: 740px)").matches,
   );
-
-  const nearLocation = useMemo(
-    () => LOCATIONS_RESOLVED.find((l) => l.id === nearId) || null,
-    [nearId]
+  const [touch, setTouch] = useState(
+    () =>
+      window.matchMedia("(pointer:coarse), (max-width: 740px)").matches ||
+      navigator.maxTouchPoints > 0,
   );
-
+  useEffect(() => {
+    const query = window.matchMedia("(pointer:coarse), (max-width: 740px)");
+    const change = () => setTouch(query.matches || navigator.maxTouchPoints > 0);
+    query.addEventListener("change", change);
+    return () => query.removeEventListener("change", change);
+  }, []);
+  const [still] = useState(() => window.matchMedia("(prefers-reduced-motion:reduce)").matches);
+  const { discovered, collected, discover, collect, reset } = progress;
+  const count = SKILL_LOCATION_IDS.filter((id) => discovered.has(id)).length;
+  const active = count === SKILL_LOCATION_IDS.length;
+  const { stop, hold, setHold, seek, time, bar } = useTour(mode, setMode);
+  const chapter = TOUR[stop];
+  const ready = status === "ready",
+    failed = status === "failed";
+  const interactive = ready && mode === "explore" && !panel && !menu && !fading;
+  const location = place(near);
   useEffect(() => {
     collectedRef.current = collected;
   }, [collected]);
-
   useEffect(() => {
+    const previous = document.activeElement;
     lockScroll();
     return () => {
       unlockScroll();
       gameAudio.setMuted(true);
+      clearTimeout(timer.current);
+      clearTimeout(jumpTimer.current);
+      previous?.focus?.({ preventScroll: true });
     };
   }, []);
-
-  // resume synthesized audio on the first real input, respecting mute
   useEffect(() => {
-    const kick = () => {
-      gameAudio.resume();
-      gameAudio.setMuted(muted);
-    };
-    window.addEventListener("keydown", kick, { once: true });
-    window.addEventListener("pointerdown", kick, { once: true });
-    return () => {
-      window.removeEventListener("keydown", kick);
-      window.removeEventListener("pointerdown", kick);
-    };
-  }, [muted]);
-
-  const flashToast = useCallback((text) => {
-    setToast(text);
-    window.clearTimeout(toastTimer.current);
-    toastTimer.current = window.setTimeout(() => setToast(null), 1900);
+    if (!interactive) joystickRef.current = { x: 0, z: 0 };
+    container.current?.focus({ preventScroll: true });
+  }, [mode, menu, panel, interactive, status]);
+  const notify = useCallback((message) => {
+    setToast(message);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setToast(""), 2300);
   }, []);
-
-  // discovery on approach
   useEffect(() => {
-    if (!nearId) return;
-    if (discover(nearId)) {
-      const loc = LOCATIONS_RESOLVED.find((l) => l.id === nearId);
+    if (resetLocation.current === near) return;
+    resetLocation.current = null;
+    if (!near || mode !== "explore" || menu || !ready) return;
+    if (discover(near)) {
       gameAudio.discover();
-      flashToast(`Discovered — ${loc?.title ?? "a place"}`);
+      notify(
+        SKILL_LOCATION_IDS.includes(near) && count === 5
+          ? "All six shrines discovered · Talent core online"
+          : "Discovered · " + place(near).title,
+      );
     }
-  }, [nearId, discover, flashToast]);
+  }, [near, mode, discover, notify, count, menu, ready]);
 
-  const openPanel = (loc) => {
-    if (!loc) return;
-    const gy = getGroundHeight(loc.position[0], loc.position[1]);
-    interactionPointRef.current = { x: loc.position[0], y: gy, z: loc.position[1] };
-    setActivePanel(loc);
+  function inspect(loc) {
+    if (!loc) {
+      focus.current = null;
+      setPanel(null);
+      return;
+    }
+    const [x, z] = loc.position;
+    focus.current = { x, y: getGroundHeight(x, z), z };
+    setPanel(loc);
     gameAudio.interact();
-  };
-
-  const closePanel = () => {
-    setActivePanel(null);
-    interactionPointRef.current = null;
-  };
-
-  const handleCollect = (id) => {
+  }
+  function enter(id) {
+    const target = place(id);
+    if (failed) {
+      if (target) {
+        discover(id);
+        inspect(target);
+      }
+      return;
+    }
+    if (fading) return;
+    const land = () => {
+      inspect(null);
+      setNear(null);
+      setMenu(false);
+      setToast("");
+      setArrival((old) => ({ loc: target, order: old.order + 1 }));
+      setCamera("follow");
+      setMode("explore");
+    };
+    if (!target || still) {
+      land();
+      return;
+    }
+    setFading(true);
+    jumpTimer.current = setTimeout(() => {
+      land();
+      jumpTimer.current = setTimeout(() => setFading(false), 480);
+    }, 430);
+  }
+  function tour() {
+    setMenu(false);
+    inspect(null);
+    setNear(null);
+    setHold(false);
+    seek(0);
+  }
+  function toggleCamera() {
+    setCamera((c) => (c === "follow" ? "tactical" : "follow"));
+  }
+  function back() {
+    if (panel) inspect(null);
+    else if (menu) setMenu(false);
+    else if (mode === "explore" && ready) setMenu(true);
+    else if (isTour(mode)) setMode("welcome");
+    else onExit();
+  }
+  function keys(e) {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.repeat || fading) return;
+    const key = e.key.toLowerCase();
+    if (key === "escape") {
+      e.preventDefault();
+      back();
+      return;
+    }
+    if (key === "tab") {
+      const controls = [
+        ...container.current.querySelectorAll("button:not(:disabled),a[href]"),
+      ].filter((el) => el.getClientRects().length);
+      const first = controls[0],
+        last = controls.at(-1);
+      if (e.shiftKey && (e.target === first || e.target === container.current)) {
+        e.preventDefault();
+        last?.focus();
+      }
+      if (!e.shiftKey && e.target === last) {
+        e.preventDefault();
+        first?.focus();
+      }
+      return;
+    }
+    if (key === "enter" && e.target.closest("button")) return;
+    if (panel && (key === "e" || key === "enter")) inspect(null);
+    if (!interactive) return;
+    if (key === "p" || key === "m") setMenu(true);
+    if (key === "c") toggleCamera();
+    if (key === "e" || key === "enter") inspect(location);
+  }
+  function pickup(id) {
     if (collect(id)) {
       gameAudio.collect();
-      const total = COLLECTIBLES.length;
-      const count = collected.size + 1;
-      flashToast(`Memory fragment ${count}/${total}`);
+      notify("Memory fragment " + (collected.size + 1) + " / " + COLLECTIBLES.length);
     }
-  };
-
-  const toggleCamera = () => setCameraMode((m) => (m === "follow" ? "tactical" : "follow"));
-  const toggleMute = () => {
-    setMuted((m) => {
-      const next = !m;
-      gameAudio.setMuted(next);
-      return next;
-    });
-  };
-  const recenter = () => playerStateRef.current.requestRecenter?.();
-
-  // key handling
-  useEffect(() => {
-    const onKey = (e) => {
-      if (e.target instanceof Element && e.target.closest("input, textarea")) return;
-      const key = e.key.toLowerCase();
-      if (e.key === "Escape") {
-        if (activePanel) closePanel();
-        else if (paused) setPaused(false);
-        else setPaused(true);
-        return;
-      }
-      if (showTutorial) return;
-      if (key === "e" || e.key === "Enter") {
-        if (activePanel) closePanel();
-        else if (nearLocation) openPanel(nearLocation);
-        return;
-      }
-      if (key === "c") toggleCamera();
-      if (key === "p") setPaused((p) => !p);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [activePanel, paused, nearLocation, showTutorial]);
-
-  const dismissTutorial = () => {
-    setShowTutorial(false);
-    try {
-      localStorage.setItem(TUTORIAL_KEY, "1");
-    } catch {
-      /* ignore */
-    }
-  };
-
-  const reloadWorld = () => {
+  }
+  function retry() {
+    setMode("welcome");
+    setSimple(true);
     setStatus("booting");
-    setNearId(null);
-    closePanel();
-    setWorldKey((k) => k + 1);
-  };
-
-  const skillsFound = SKILL_LOCATION_IDS.filter((id) => discovered.has(id)).length;
-  const objective =
-    skillsFound < SKILL_LOCATION_IDS.length
-      ? `Discover the shrines · ${skillsFound}/${SKILL_LOCATION_IDS.length}`
-      : collected.size < COLLECTIBLES.length
-      ? `Gather memory fragments · ${collected.size}/${COLLECTIBLES.length}`
-      : "Everything found — return to the Core";
-
+    setAttempt((n) => n + 1);
+  }
+  const fail = useCallback(() => {
+    setMenu(false);
+    setPanel(null);
+    setMode("welcome");
+    setNear(null);
+    setStatus("failed");
+  }, []);
+  // Renderer creation may fail before React Three Fiber mounts its error boundary.
+  useEffect(() => {
+    if (status !== "booting") return;
+    const timeout = setTimeout(fail, 16000);
+    return () => clearTimeout(timeout);
+  }, [status, attempt, fail]);
+  const show = useCallback(() => setStatus((s) => (s === "booting" ? "ready" : s)), []);
   return (
-    <div className="fixed inset-0 z-40 bg-[#0d1420]" role="dialog" aria-modal="true" aria-label="Diff World 3D mode">
-      <WorldErrorBoundary key={`boundary-${worldKey}`} onError={() => setStatus("crashed")}>
-        <Canvas
-          key={`world-${worldKey}`}
-          dpr={isCoarse ? [1, 1.25] : [1, 1.5]}
-          camera={{ position: [2, 9, 22], fov: 55 }}
-          gl={{ antialias: true }}
-          onCreated={({ gl }) => {
-            gl.domElement.addEventListener(
-              "webglcontextlost",
-              (event) => {
-                event.preventDefault();
-                setStatus("crashed");
-              },
-              false
-            );
-          }}
-        >
-          <FirstFrameNotifier onFirstFrame={() => setStatus("ready")} />
-          <World nearId={nearId} discovered={discovered} collected={collected} />
-          <Player
-            joystickRef={joystickRef}
-            cameraMode={cameraMode}
-            isInteracting={Boolean(activePanel)}
-            interactionPointRef={interactionPointRef}
-            collectedRef={collectedRef}
-            playerStateRef={playerStateRef}
-            onNear={setNearId}
-            onCollect={handleCollect}
-          />
-        </Canvas>
-      </WorldErrorBoundary>
-
-      {/* cinematic vignette */}
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_50%,rgba(0,0,0,0.5)_100%)]" />
-
-      {/* boot / crash cover */}
-      {status !== "ready" && (
-        <div className="absolute inset-0 z-20 grid place-items-center bg-[#0d1420]">
-          {status === "booting" ? (
-            <p className="animate-pulse font-mono text-sm text-neutral-300">Entering Diff World…</p>
-          ) : (
-            <div className="flex flex-col items-center gap-4 text-center">
-              <p className="font-mono text-sm text-neutral-300">The world glitched out of existence.</p>
-              <div className="flex gap-3">
-                <button type="button" onClick={reloadWorld} className="cursor-pointer rounded-md border border-white/25 bg-white/10 px-4 py-2 font-mono text-xs text-white hover:bg-white/20">
-                  ↻ Reload World
-                </button>
-                <button type="button" onClick={onExit} className="cursor-pointer rounded-md border border-white/15 px-4 py-2 font-mono text-xs text-neutral-400 hover:text-white">
-                  Exit
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* ---- minimal HUD ---- */}
-      {status === "ready" && !showTutorial && (
-        <div className="pointer-events-none absolute inset-0 select-none">
-          {/* objective (top-left) */}
-          <div className="absolute left-4 top-4 sm:left-6 sm:top-6">
-            <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-white/40">Diff World</p>
-            <p className="mt-1 font-mono text-[11px] text-white/80">{objective}</p>
-          </div>
-
-          {/* menu button (top-right) */}
-          <button
-            type="button"
-            onClick={() => setPaused(true)}
-            className="pointer-events-auto absolute right-4 top-4 flex cursor-pointer items-center gap-2 rounded-md border border-white/20 bg-black/40 px-3 py-2 font-mono text-xs text-neutral-300 backdrop-blur-sm hover:border-white/40 hover:text-white sm:right-6 sm:top-6"
+    <div
+      className="obsidian"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Obsidian World"
+      tabIndex={-1}
+      ref={container}
+      onKeyDown={keys}
+    >
+      {!failed && (
+        <WorldErrorBoundary key={attempt} onError={fail}>
+          <Canvas
+            dpr={simple ? 1 : [1, 1.4]}
+            camera={{ position: [6, 9, 10], fov: 55, far: 160 }}
+            gl={{ antialias: true }}
+            onCreated={({ gl }) =>
+              gl.domElement.addEventListener("webglcontextlost", fail, { once: true })
+            }
           >
-            ☰ Menu <span className="rounded border border-white/20 px-1">esc</span>
-          </button>
-
-          {/* toast */}
-          {toast && (
-            <div className="absolute left-1/2 top-16 -translate-x-1/2 rounded-full border border-white/15 bg-black/70 px-4 py-1.5 font-mono text-[11px] text-amber-100 backdrop-blur-md">
-              ✦ {toast}
-            </div>
-          )}
-
-          {/* contextual interaction prompt (bottom-center) */}
-          {nearLocation && !activePanel && (
-            <div className="absolute bottom-24 left-1/2 -translate-x-1/2 sm:bottom-16">
-              <div className="rounded-xl border border-white/25 bg-black/60 px-4 py-2.5 text-center font-mono text-sm text-white backdrop-blur-md">
-                <span className="rounded border border-white/30 px-1.5">E</span>{" "}
-                {nearLocation.section ? "Enter" : "Inspect"} · {nearLocation.title}
-              </div>
-            </div>
-          )}
-
-          {/* touch controls */}
-          {isCoarse && (
-            <div className="pointer-events-none absolute bottom-6 left-0 right-0 flex items-end justify-between px-6">
-              <Joystick joystickRef={joystickRef} />
-              <div className="flex flex-col gap-2">
-                {nearLocation && (
-                  <button type="button" onClick={() => openPanel(nearLocation)} className="pointer-events-auto rounded-full border border-white/30 bg-white/15 px-5 py-4 font-mono text-sm text-white backdrop-blur-md">
-                    E
-                  </button>
-                )}
-                <button type="button" onClick={toggleCamera} className="pointer-events-auto rounded-full border border-white/20 bg-black/40 px-4 py-3 font-mono text-xs text-neutral-200 backdrop-blur-md">
-                  ⌖
-                </button>
-              </div>
-            </div>
-          )}
+            <FirstFrameNotifier onFirstFrame={show} />
+            <World
+              simple={simple}
+              still={still}
+              player={player}
+              labels={mode === "explore" && !panel}
+              power={count / 6}
+              nearId={near}
+              discovered={discovered}
+              collected={collected}
+            />
+            {mode === "explore" ? (
+              <Player
+                key={arrival.order}
+                destination={arrival.loc}
+                paused={menu}
+                still={still}
+                joystickRef={joystickRef}
+                cameraMode={camera}
+                isInteracting={!!panel || fading}
+                interactionPointRef={focus}
+                collectedRef={collectedRef}
+                playerStateRef={player}
+                onNear={setNear}
+                onCollect={pickup}
+              />
+            ) : (
+              <Director mode={mode} time={time} still={still} />
+            )}
+          </Canvas>
+        </WorldErrorBoundary>
+      )}
+      <div className="cinema-shade" />
+      {status === "booting" && (
+        <div className="world-load">
+          <i />
+          Entering Obsidian World
         </div>
       )}
-
-      {/* ---- interaction panel ---- */}
-      {activePanel && (
-        <div className="pointer-events-none absolute inset-0 flex items-end justify-center pb-10 sm:items-center sm:justify-end sm:pb-0 sm:pr-10">
-          <div className="pointer-events-auto w-[92%] max-w-md rounded-2xl border border-white/15 bg-black/80 p-6 backdrop-blur-xl">
-            <p className="font-mono text-[10px] uppercase tracking-[0.24em] text-amber-200/70">{activePanel.subtitle}</p>
-            <h3 className="mt-1 text-xl font-semibold text-white">{activePanel.title}</h3>
-            {activePanel.body && <p className="mt-3 text-sm leading-relaxed text-neutral-300">{activePanel.body}</p>}
-            {activePanel.skills?.length > 0 && (
-              <div className="mt-4 flex flex-wrap gap-1.5">
-                {activePanel.skills.map((s) => (
-                  <span key={s.name} className="rounded-full border border-white/15 bg-white/8 px-2.5 py-1 text-[11px] text-neutral-200">
-                    {s.name}
-                  </span>
+      {!menu && !panel && (
+        <header className="world-head">
+          <div>
+            <div className="world-brand">
+              <img src="/diff.svg" alt="" /> Diff <span>/</span>{" "}
+              <small>{isTour(mode) ? "Guided tour" : "Obsidian"}</small>
+            </div>
+            {ready && mode === "explore" && (
+              <p className="objective">
+                {active ? "Core online" : count + " / 6 shrines"} · {collected.size} /{" "}
+                {COLLECTIBLES.length} fragments
+              </p>
+            )}
+          </div>
+          <div className="world-actions">
+            {interactive && (
+              <button onClick={() => setMenu(true)}>
+                <Icon name="menu" /> Menu
+              </button>
+            )}
+            <button onClick={onExit} aria-label="Exit to portfolio">
+              <Icon name="close" />
+              <span>Exit</span>
+            </button>
+          </div>
+        </header>
+      )}
+      {ready && mode === "welcome" && (
+        <section className="world-intro">
+          <div className="world-kicker">
+            Interactive portfolio &nbsp; / &nbsp; Min Khant Than Swe
+          </div>
+          <h1>
+            Obsidian
+            <br />
+            World<span>.</span>
+          </h1>
+          <p>Find six skill shrines, collect memory fragments and bring the Talent Core to life.</p>
+          <div className="world-actions">
+            <button className="bright" onClick={() => enter()}>
+              <Icon name="play" size={21} /> Explore freely
+            </button>
+            <button onClick={tour}>▶ &nbsp; Guided tour · 45s</button>
+          </div>
+        </section>
+      )}
+      {ready && isTour(mode) && (
+        <section className="world-intro touring">
+          <div key={stop} className="chapter">
+            <div className="world-kicker">
+              0{stop + 1} &nbsp; / &nbsp; 05 &nbsp; · &nbsp; {place(chapter.id).subtitle}
+            </div>
+            <h2>{chapter.title}</h2>
+            <p>
+              <Emphasis>{chapter.text}</Emphasis>
+            </p>
+            <button className="chapter-link" onClick={() => onNavigate(chapter.section)}>
+              {chapter.link}
+              <Icon name="upRight" />
+            </button>
+          </div>
+          <div className="film-bar">
+            <i ref={bar} style={mode === "end" ? { transform: "scaleX(1)" } : undefined} />
+          </div>
+          <div className="world-actions">
+            {mode === "end" ? (
+              <button onClick={tour}>Replay tour</button>
+            ) : (
+              <>
+                <button aria-label="Previous stop" disabled={!stop} onClick={() => seek(stop - 1)}>
+                  ←
+                </button>
+                <button onClick={() => setHold(!hold)}>{hold ? "Resume" : "Pause"}</button>
+                <button aria-label="Next stop" onClick={() => seek(stop + 1)}>
+                  →
+                </button>
+              </>
+            )}
+            <button className="bright" onClick={() => enter(chapter.id)}>
+              Explore here
+            </button>
+          </div>
+        </section>
+      )}
+      {interactive && (
+        <>
+          <MapDial player={player} discovered={discovered} go={enter} />
+          {toast && (
+            <div role="status" className="notice">
+              {toast}
+            </div>
+          )}
+          {location && (
+            <button className="inspect" onClick={() => inspect(location)}>
+              {!touch && <kbd>E</kbd>}
+              {location.title}
+              <Icon name="upRight" />
+            </button>
+          )}
+          {!touch ? (
+            <div className="hints">
+              <kbd>WASD</kbd> Move <kbd>Drag</kbd> Orbit <kbd>Space</kbd> Jump <kbd>Esc</kbd> Menu
+            </div>
+          ) : (
+            <div className="touch-controls">
+              <Joystick joystickRef={joystickRef} />
+              <div className="touch-buttons">
+                <button
+                  onPointerDown={(e) => {
+                    e.currentTarget.setPointerCapture(e.pointerId);
+                    player.current.jump?.(true);
+                  }}
+                  onLostPointerCapture={() => player.current.jump?.(false)}
+                >
+                  Jump
+                </button>
+                <button onClick={toggleCamera}>Camera</button>
+              </div>
+            </div>
+          )}
+        </>
+      )}
+      {failed && !panel && (
+        <div className="world-center">
+          <section className="world-card">
+            <div className="world-kicker">Obsidian World</div>
+            <h2>Island directory</h2>
+            <p>
+              The 3D scene needs WebGL 2. Browse the exhibits here, or retry with lighter graphics.
+            </p>
+            <IslandMap go={enter} discovered={discovered} />
+            <div className="world-actions">
+              <button onClick={retry}>Retry 3D</button>
+              <button onClick={onExit}>Exit</button>
+            </div>
+          </section>
+        </div>
+      )}
+      {panel && (
+        <div className="world-center exhibit">
+          <section className="world-card">
+            <button
+              className="world-close"
+              aria-label="Close exhibit"
+              onClick={() => inspect(null)}
+            >
+              <Icon name="close" />
+            </button>
+            <div className="world-kicker">{panel.subtitle}</div>
+            <h2>{panel.title}</h2>
+            {panel.body && (
+              <p>
+                <Emphasis>
+                  {panel.id === "root" && active
+                    ? "All six skill shrines are connected. The Talent Core is online."
+                    : panel.body}
+                </Emphasis>
+              </p>
+            )}
+            {panel.skills?.length > 0 && (
+              <div className="exhibit-skills">
+                {panel.skills.map((skill) => (
+                  <span key={skill.name}>{skill.name}</span>
                 ))}
               </div>
             )}
-            <div className="mt-5 flex items-center gap-3">
-              {activePanel.section && (
-                <button type="button" onClick={() => onNavigate(activePanel.section)} className="cursor-pointer rounded-lg border border-white/25 bg-white/10 px-4 py-2 font-mono text-xs text-white hover:bg-white/20">
-                  Open on site →
-                </button>
-              )}
-              <button type="button" onClick={closePanel} className="cursor-pointer rounded-lg border border-white/15 px-4 py-2 font-mono text-xs text-neutral-300 hover:text-white">
-                Close <span className="rounded border border-white/20 px-1">esc</span>
+            <div className="world-actions">
+              <button className="bright" onClick={() => onNavigate(panel.section || "tech")}>
+                {panel.section ? "View " + panel.subtitle : "View skill tree"}
+                <Icon name="upRight" />
               </button>
+              <button onClick={() => inspect(null)}>Back</button>
             </div>
-          </div>
+          </section>
         </div>
       )}
-
-      {/* ---- pause / settings ---- */}
-      {paused && (
-        <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/70 backdrop-blur-md">
-          <div className="w-[92%] max-w-lg rounded-2xl border border-white/15 bg-[#0d1420]/90 p-7">
-            <div className="flex items-start justify-between">
-              <div>
-                <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-white/40">Paused</p>
-                <h3 className="mt-1 text-2xl font-semibold text-white">Diff World</h3>
-              </div>
-              <Minimap playerStateRef={playerStateRef} discovered={discovered} />
-            </div>
-
-            <div className="mt-4 grid grid-cols-2 gap-2 font-mono text-[11px] text-neutral-400">
-              <span>Shrines · {skillsFound}/{SKILL_LOCATION_IDS.length}</span>
-              <span>Fragments · {collected.size}/{COLLECTIBLES.length}</span>
-            </div>
-
-            <div className="mt-5 grid grid-cols-2 gap-3">
-              <button type="button" onClick={() => setPaused(false)} className="col-span-2 cursor-pointer rounded-lg border border-white/25 bg-white/10 px-4 py-2.5 text-sm text-white hover:bg-white/20">
+      {ready && menu && (
+        <div className="world-center">
+          <section className="world-card">
+            <button
+              className="world-close"
+              aria-label="Resume exploration"
+              onClick={() => setMenu(false)}
+            >
+              <Icon name="close" />
+            </button>
+            <div className="world-kicker">Island map &nbsp; / &nbsp; {count} of 6 shrines</div>
+            <h2>Teleport</h2>
+            <IslandMap go={enter} discovered={discovered} />
+            <div className="world-actions">
+              <button className="bright" onClick={() => setMenu(false)}>
                 Resume
               </button>
-              <button type="button" onClick={toggleCamera} className="cursor-pointer rounded-lg border border-white/15 px-4 py-2.5 font-mono text-xs text-neutral-200 hover:text-white">
-                Camera · {cameraMode === "follow" ? "Follow" : "Tactical"}
+              <button onClick={tour}>Guided tour</button>
+              <button onClick={onExit}>Exit</button>
+            </div>
+            <div className="world-settings">
+              <button onClick={toggleCamera}>Camera · {camera}</button>
+              <button
+                onClick={() => {
+                  player.current.requestRecenter?.();
+                  setMenu(false);
+                }}
+              >
+                Recenter
               </button>
-              <button type="button" onClick={recenter} className="cursor-pointer rounded-lg border border-white/15 px-4 py-2.5 font-mono text-xs text-neutral-200 hover:text-white">
-                Recenter camera
+              <button
+                onClick={() => {
+                  gameAudio.resume();
+                  gameAudio.setMuted(!muted);
+                  setMuted(!muted);
+                }}
+              >
+                Sound · {muted ? "off" : "on"}
               </button>
-              <button type="button" onClick={toggleMute} className="cursor-pointer rounded-lg border border-white/15 px-4 py-2.5 font-mono text-xs text-neutral-200 hover:text-white">
-                Sound · {muted ? "Off" : "On"}
+              <button onClick={() => setSimple(!simple)}>
+                Graphics · {simple ? "light" : "full"}
               </button>
-              <button type="button" onClick={() => { reset(); flashToast("Progress reset"); }} className="cursor-pointer rounded-lg border border-white/15 px-4 py-2.5 font-mono text-xs text-neutral-200 hover:text-white">
+              <button
+                onClick={() => {
+                  if (window.confirm("Clear your shrine and fragment progress on this device?")) {
+                    resetLocation.current = near;
+                    reset();
+                  }
+                }}
+              >
                 Reset progress
               </button>
-              <button type="button" onClick={onExit} className="col-span-2 cursor-pointer rounded-lg border border-white/15 px-4 py-2.5 font-mono text-xs text-neutral-400 hover:text-white">
-                Exit to site
-              </button>
             </div>
-
-            <p className="mt-5 font-mono text-[10px] leading-relaxed text-neutral-500">
-              WASD / arrows move · Shift sprint · Space jump · drag to orbit · E interact · C camera · Esc menu
+            <p>
+              {touch
+                ? "Use the joystick to move, drag to orbit and tap a landmark prompt to inspect it."
+                : "WASD or arrows to move · Shift to sprint · Space to jump · Drag to orbit · E to inspect · C to change camera"}
             </p>
-          </div>
+          </section>
         </div>
       )}
-
-      {/* ---- first-time tutorial ---- */}
-      {showTutorial && status === "ready" && (
-        <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/75 backdrop-blur-md">
-          <div className="w-[92%] max-w-md rounded-2xl border border-white/15 bg-[#0d1420]/90 p-7 text-center">
-            <p className="font-mono text-[10px] uppercase tracking-[0.28em] text-amber-200/70">Welcome, traveler</p>
-            <h3 className="mt-2 text-2xl font-semibold text-white">Diff World</h3>
-            <p className="mt-3 text-sm leading-relaxed text-neutral-300">
-              Explore a floating island where every skill and story is a place. Discover the shrines, gather memory
-              fragments, and light the Talent Core.
-            </p>
-            <div className="mt-5 grid grid-cols-2 gap-2 font-mono text-[11px] text-neutral-400">
-              <span>{isCoarse ? "Joystick" : "WASD / arrows"} — move</span>
-              <span>{isCoarse ? "Drag screen" : "Mouse drag"} — camera</span>
-              <span>{isCoarse ? "Tap E" : "Shift"} — {isCoarse ? "interact" : "sprint"}</span>
-              <span>{isCoarse ? "⌖" : "Space"} — {isCoarse ? "camera" : "jump"}</span>
-            </div>
-            <button type="button" onClick={dismissTutorial} className="mt-6 cursor-pointer rounded-lg border border-white/25 bg-white/10 px-6 py-2.5 text-sm text-white hover:bg-white/20">
-              Begin
-            </button>
-          </div>
+      {fading && (
+        <div className="warp" aria-hidden="true">
+          {Array.from({ length: 38 }, (_, i) => (
+            <i key={i} style={{ "--angle": i * 137 + "deg", "--delay": (i % 8) * 0.028 + "s" }} />
+          ))}
         </div>
       )}
     </div>
   );
-};
-
+}
 export default GameMode;

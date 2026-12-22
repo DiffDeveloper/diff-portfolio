@@ -1,341 +1,281 @@
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
-import ShineBorder from "../components/ShineBorder";
-import { talentNodes, treeEdges } from "../constants/talentTree";
+import { Emphasis } from "../components/Highlights";
+import "../tree.css";
+import { useLayoutEffect, useRef, useState } from "react";
+import { talentNodes } from "../constants/talentTree";
+import { myProjects } from "../constants";
 import { ENTER_GAME_EVENT } from "../game/events";
+import Icon from "../components/Icon";
+import { ProjectDialog } from "./Projects";
 
-const SkillPill = ({ skill }) => {
+const branches = ["languages", "backend", "frontend", "databases", "tools", "exploring"].map((id) =>
+  talentNodes.find((node) => node.id === id),
+);
+const notes = {
+  "Spring Boot":
+    "I build and maintain services for core banking workflows. In my multiplayer game, the server validates moves and keeps nine boards in sync.",
+  Java: "I work on Java services at Sunline Technology, from investigating defects to supporting production releases.",
+  "Three.js":
+    "The floating island, camera and reflective sculptures in this portfolio run on Three.js and React Three Fiber.",
+  GitHub: "RepoAI uses natural language to automate GitHub workflows.",
+  "C++": "Compiled programming, memory management and algorithms.",
+  "C#": "Object-oriented programming in the .NET ecosystem.",
+  JavaScript:
+    "Browser interactions and application logic, including the animation and camera controls in this portfolio.",
+  Vue: "Component-based interfaces and reactive state. Nuxt extends Vue with routing and server rendering.",
+  PHP: "Server-side web development and dynamic pages.",
+  Django: "Python web applications with routing, models and an integrated admin.",
+  MySQL: "Relational data modeling and SQL queries.",
+  DBeaver: "Exploring schemas and running queries against relational databases.",
+  Postman: "Building and testing API requests and inspecting responses.",
+  AWS: "Exploring cloud infrastructure and deployment.",
+  Kubernetes: "Exploring how to deploy and manage containerized services.",
+  Auth0: "Exploring identity, authentication and access control.",
+};
+function launch(destination) {
+  window.dispatchEvent(new CustomEvent(ENTER_GAME_EVENT, { detail: { destination } }));
+}
+function Badge({ skill }) {
   const [broken, setBroken] = useState(false);
-  const needsLightBadge = skill.name === "MySQL" || skill.name === "PostgreSQL";
-
   return (
-    <span className="talent-skill-pill inline-flex items-center gap-2 rounded-full border border-white/18 bg-primary/60 px-3 py-1.5 text-xs text-neutral-200">
+    <span className="skill-disc">
       {skill.logo && !broken ? (
-        <img
-          src={skill.logo}
-          alt={skill.name}
-          className={`talent-skill-icon ${needsLightBadge ? "talent-skill-icon--light" : ""}`}
-          onError={() => setBroken(true)}
-        />
+        <img alt="" src={skill.logo} onError={() => setBroken(true)} />
       ) : (
-        <span className="talent-skill-fallback inline-grid place-items-center rounded-full border border-white/25 text-[8px] text-neutral-100">
-          {skill.short}
-        </span>
+        <b aria-hidden="true">{skill.short}</b>
       )}
-      {skill.name}
     </span>
   );
-};
-
-const getBezierPath = (fromPoint, toPoint, variant) => {
-  if (variant === "sidequest") {
-    const curve = Math.max(70, Math.abs(toPoint.x - fromPoint.x) * 0.4);
-    return [
-      `M ${fromPoint.x} ${fromPoint.y}`,
-      `C ${fromPoint.x + curve} ${fromPoint.y}, ${toPoint.x - curve} ${toPoint.y}, ${toPoint.x} ${toPoint.y}`,
-    ].join(" ");
-  }
-
-  const depth = Math.max(48, Math.abs(toPoint.y - fromPoint.y) * 0.45);
-  return [
-    `M ${fromPoint.x} ${fromPoint.y}`,
-    `C ${fromPoint.x} ${fromPoint.y + depth}, ${toPoint.x} ${toPoint.y - depth}, ${toPoint.x} ${toPoint.y}`,
-  ].join(" ");
-};
-
-const TechOrbit = () => {
-  const boardRef = useRef(null);
-  const nodeRefs = useRef({});
-  const [layout, setLayout] = useState(null);
-  const [activeNode, setActiveNode] = useState(null);
-  const [expandedNodes, setExpandedNodes] = useState({});
-
-  const nodeById = useMemo(
-    () => Object.fromEntries(talentNodes.map((node) => [node.id, node])),
-    []
+}
+function Detail({ selection, close }) {
+  const ref = useRef(null);
+  const [project, setProject] = useState(null);
+  const { node, skill } = selection;
+  const name = skill?.name;
+  const matches = myProjects.filter(
+    (p) =>
+      p.tags.some((tag) => tag.name === name) ||
+      (p.id === 2 && name === "GitHub") ||
+      (p.id === 7 && name === "Vue"),
   );
-
-  const setNodeRef = (id) => (element) => {
-    if (element) {
-      nodeRefs.current[id] = element;
-      return;
-    }
-    delete nodeRefs.current[id];
-  };
-
   useLayoutEffect(() => {
-    const boardElement = boardRef.current;
-    if (!boardElement) return undefined;
-
-    const calculateLayout = () => {
-      if (window.innerWidth < 1280) {
-        setLayout(null);
-        return;
-      }
-
-      const boardRect = boardElement.getBoundingClientRect();
-      const nodes = {};
-
-      talentNodes.forEach((node) => {
-        const element = nodeRefs.current[node.id];
-        if (!element) return;
-
-        const rect = element.getBoundingClientRect();
-        const centerX = rect.left + rect.width / 2 - boardRect.left;
-        const centerY = rect.top + rect.height / 2 - boardRect.top;
-
-        nodes[node.id] = {
-          top: { x: centerX, y: rect.top - boardRect.top - 1.5 },
-          bottom: { x: centerX, y: rect.bottom - boardRect.top + 1.5 },
-          left: { x: rect.left - boardRect.left - 1.5, y: centerY },
-          right: { x: rect.right - boardRect.left + 1.5, y: centerY },
-        };
-      });
-
-      if (Object.keys(nodes).length !== talentNodes.length) return;
-
-      setLayout({ width: boardRect.width, height: boardRect.height, nodes });
-    };
-
-    calculateLayout();
-
-    const resizeObserver = new ResizeObserver(calculateLayout);
-    resizeObserver.observe(boardElement);
-    Object.values(nodeRefs.current).forEach((node) => resizeObserver.observe(node));
-    window.addEventListener("resize", calculateLayout);
-
-    return () => {
-      resizeObserver.disconnect();
-      window.removeEventListener("resize", calculateLayout);
-    };
+    const el = ref.current;
+    el.showModal();
+    return () => el.close();
   }, []);
-
-  const activeEdgeSet = useMemo(() => {
-    const edgeKeys = {
-      root: ["root-languages"],
-      languages: ["root-languages"],
-      frontend: ["root-languages", "languages-frontend"],
-      backend: ["root-languages", "languages-backend"],
-      databases: [
-        "root-languages",
-        "languages-frontend",
-        "languages-backend",
-        "frontend-databases",
-        "backend-databases",
-      ],
-      tools: ["root-languages", "languages-backend", "backend-tools"],
-      exploring: ["root-languages", "languages-exploring"],
-    };
-
-    return new Set(edgeKeys[activeNode] || []);
-  }, [activeNode]);
-
-  const toggleNodeExpand = (nodeId) => {
-    setExpandedNodes((prev) => ({
-      ...prev,
-      [nodeId]: !prev[nodeId],
-    }));
-  };
-
-  const renderNodeSkills = (nodeId, limit = 4) => {
-    const node = nodeById[nodeId];
-    if (!node || node.skills.length === 0) return null;
-
-    const isExpanded = Boolean(expandedNodes[nodeId]);
-    const visibleSkills = isExpanded ? node.skills : node.skills.slice(0, limit);
-    const hiddenCount = Math.max(node.skills.length - limit, 0);
-
-    return (
-      <>
-        <div className="talent-card__skills">
-          {visibleSkills.map((skill) => (
-            <SkillPill key={`${nodeId}-${skill.name}`} skill={skill} />
-          ))}
-        </div>
-
-        {hiddenCount > 0 && (
-          <button
-            type="button"
-            className="quest-node__toggle"
-            onClick={() => toggleNodeExpand(nodeId)}
-          >
-            {isExpanded ? "Show less" : `+${hiddenCount} more`}
-          </button>
-        )}
-      </>
-    );
-  };
-
   return (
-    <section id="tech" className="c-space mt-16 md:mt-20">
-      <h2 className="text-heading">Tech Stack Talent Tree</h2>
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-3xl text-sm text-neutral-300 md:text-base">
-          Welcome to my RPG-style Tech Stack Talent Tree.
-        </p>
-        <button
-          type="button"
-          onClick={() => window.dispatchEvent(new Event(ENTER_GAME_EVENT))}
-          className="flex cursor-pointer items-center gap-2 rounded-md border border-white/15 bg-white/5 px-3 py-2 font-mono text-xs text-neutral-300 transition-colors hover:border-white/30 hover:text-white focus-visible:border-white/40 focus-visible:text-white focus-visible:outline-none"
-        >
-          <span aria-hidden="true">▶</span> Explore in 3D
+    <>
+      <dialog
+        className="skill-details"
+        ref={ref}
+        aria-labelledby="skill-title"
+        onCancel={close}
+        onClick={(e) => {
+          if (e.target === ref.current) close();
+        }}
+      >
+        <div>
+          <button className="round dismiss" aria-label="Close skill" onClick={close}>
+            <Icon name="close" />
+          </button>
+          <div className="skill-kicker">{node.title}</div>
+          <h3 id="skill-title">
+            {skill && <Badge skill={skill} />}
+            {name || "Talent core"}
+          </h3>
+          <p>
+            <Emphasis>
+              {!skill
+                ? "Discover all six shrines in the Obsidian World to illuminate the core. Each discovery lights a branch here."
+                : notes[name] || matches[0]?.description || node.subtitle}
+            </Emphasis>
+          </p>
+          {(name === "Spring Boot" || name === "Java") && (
+            <a className="proof" href="#experiences" onClick={close}>
+              Sunline Technology · Java Developer <Icon name="upRight" />
+            </a>
+          )}
+          {matches.length > 0 && <div className="skill-kicker used">Selected projects</div>}
+          {matches.map((p) => (
+            <button className="proof" key={p.id} onClick={() => setProject(p)}>
+              <img src={p.image} alt="" />
+              {p.title}
+              <Icon name="upRight" />
+            </button>
+          ))}
+          <button
+            className="pill primary"
+            onClick={() => {
+              close();
+              launch(node.id);
+            }}
+          >
+            <Icon name="play" /> Explore in 3D
+          </button>
+        </div>
+      </dialog>
+      {project && <ProjectDialog project={project} onDismiss={() => setProject(null)} />}
+    </>
+  );
+}
+const initial = { zoom: 1, x: 0, y: 0 };
+export default function TechOrbit({ discovered }) {
+  const [selected, select] = useState(null);
+  const [active, setActive] = useState("");
+  const [view, setView] = useState(initial);
+  const drag = useRef(null);
+  const frame = useRef(null);
+  const found = branches.filter((n) => discovered.has(n.id)).length;
+  const complete = found === branches.length;
+  function pan(zoom, x = 0, y = 0) {
+    const { clientWidth: w, clientHeight: h } = frame.current;
+    const clamp = (n, size) =>
+      Math.max((-size * (zoom - 1)) / 2, Math.min((size * (zoom - 1)) / 2, n));
+    setView({ zoom, x: clamp(x, w), y: clamp(y, h) });
+  }
+  function start(e) {
+    if (view.zoom === 1 || e.target.closest("button") || e.button !== 0) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    drag.current = { x: e.clientX - view.x, y: e.clientY - view.y };
+  }
+  function move(e) {
+    if (!drag.current || !e.currentTarget.hasPointerCapture(e.pointerId)) return;
+    pan(view.zoom, e.clientX - drag.current.x, e.clientY - drag.current.y);
+  }
+  function focus(e, id) {
+    setActive(id);
+    if (view.zoom === 1 || !e.target.matches(":focus-visible")) return;
+    const rect = e.target.getBoundingClientRect(),
+      box = frame.current.getBoundingClientRect();
+    pan(
+      view.zoom,
+      view.x + box.left + box.width / 2 - rect.left - rect.width / 2,
+      view.y + box.top + box.height / 2 - rect.top - rect.height / 2,
+    );
+  }
+  return (
+    <section id="tech" className="block-section tree" aria-labelledby="skills">
+      <div className="section-head">
+        <h2 id="skills">
+          Skill tree<span>.</span>
+        </h2>
+        <button className="text-action" onClick={() => launch()}>
+          <Icon name="play" size={21} /> Explore in 3D
         </button>
       </div>
-
-      <div className="group relative mt-8 overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-b from-midnight/90 to-primary/90 p-5 sm:p-6 md:p-8">
-        <ShineBorder
-          borderWidth={1}
-          duration={10}
-          shineColor={["#ffffff", "#bdbdbd", "#ffffff"]}
-          className="rounded-3xl"
-        />
-
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_12%,rgba(255,255,255,0.12),transparent_44%)]" />
-
-        <div className="quest-mobile relative z-10 xl:hidden">
-          <div className="quest-mobile__rail" aria-hidden="true" />
-
-          <article className="quest-node quest-node--root">
-            <span className="quest-node__dot" aria-hidden="true" />
-            <p className="quest-node__tier">Root</p>
-            <h3 className="quest-node__title">{nodeById.root.title}</h3>
-            <p className="quest-node__sub">{nodeById.root.subtitle}</p>
-          </article>
-
-          <article className="quest-node">
-            <span className="quest-node__dot" aria-hidden="true" />
-            <p className="quest-node__tier">Layer 1</p>
-            <h3 className="quest-node__title">{nodeById.languages.title}</h3>
-            {renderNodeSkills("languages")}
-          </article>
-
-          <div className="quest-fork" aria-hidden="true">
-            <span className="quest-fork__line" />
-            <span className="quest-fork__label">Branch Route</span>
-            <span className="quest-fork__line" />
-          </div>
-
-          <div className="quest-branch-grid">
-            <article className="quest-branch-card">
-              <p className="quest-node__tier">Layer 2</p>
-              <h3 className="quest-node__title">{nodeById.frontend.title}</h3>
-              {renderNodeSkills("frontend")}
-            </article>
-
-            <article className="quest-branch-card">
-              <p className="quest-node__tier">Layer 2</p>
-              <h3 className="quest-node__title">{nodeById.backend.title}</h3>
-              {renderNodeSkills("backend")}
-            </article>
-          </div>
-
-          <article className="quest-node">
-            <span className="quest-node__dot" aria-hidden="true" />
-            <p className="quest-node__tier">Layer 3</p>
-            <h3 className="quest-node__title">{nodeById.databases.title}</h3>
-            {renderNodeSkills("databases")}
-          </article>
-
-          <div className="quest-sidequest-block">
-            <p className="quest-sidequest__title">Side Quests</p>
-
-            <div className="quest-sidequest__grid">
-              <article className="quest-branch-card quest-branch-card--sidequest">
-                <h3 className="quest-node__title">{nodeById.tools.title}</h3>
-                {renderNodeSkills("tools", 5)}
-              </article>
-
-              <article className="quest-branch-card quest-branch-card--sidequest">
-                <h3 className="quest-node__title">{nodeById.exploring.title}</h3>
-                {renderNodeSkills("exploring")}
-              </article>
-            </div>
-          </div>
-        </div>
-
+      <div className={"network" + (complete ? " complete" : "")}>
         <div
-          ref={boardRef}
-          className="talent-tree-board relative z-10 hidden xl:block"
-          onMouseLeave={() => setActiveNode(null)}
+          className={"atlas" + (view.zoom > 1 ? " enlarged" : "")}
+          ref={frame}
+          onPointerDown={start}
+          onPointerMove={move}
+          onLostPointerCapture={() => (drag.current = null)}
         >
-          {layout && (
+          <div
+            className="star-map"
+            style={{
+              transform: "translate(" + view.x + "px," + view.y + "px) scale(" + view.zoom + ")",
+            }}
+          >
             <svg
-              className="talent-tree-lines hidden xl:block"
-              viewBox={`0 0 ${layout.width} ${layout.height}`}
-              preserveAspectRatio="none"
+              className="connections"
               aria-hidden="true"
+              viewBox="0 0 1000 600"
+              preserveAspectRatio="none"
             >
-              {treeEdges.map((edge) => {
-                const fromNode = layout.nodes[edge.from];
-                const toNode = layout.nodes[edge.to];
-                if (!fromNode || !toNode) return null;
-
-                const fromPoint = fromNode[edge.fromAnchor || "bottom"];
-                const toPoint = toNode[edge.toAnchor || "top"];
-                const key = `${edge.from}-${edge.to}`;
-                const isActive = activeEdgeSet.has(key);
-
+              {branches.map(({ id }, i) => {
+                const y = 100 + Math.floor(i / 2) * 200;
+                const d = "M500 300 C429 300 455 " + y + " 360 " + y;
                 return (
-                  <path
-                    key={key}
-                    className={`talent-tree-path ${
-                      edge.variant === "sidequest" ? "talent-tree-path--sidequest" : ""
-                    } ${isActive ? "talent-tree-path--active" : ""}`}
-                    d={getBezierPath(fromPoint, toPoint, edge.variant)}
-                  />
+                  <g
+                    key={id}
+                    transform={i % 2 ? "translate(1000 0) scale(-1 1)" : undefined}
+                    className={active === id || discovered.has(id) ? "conducting" : ""}
+                  >
+                    <path d={d} />
+                    <path d={d} className="current" style={{ animationDelay: -i * 0.6 + "s" }} />
+                    <circle cx="360" cy={y} r="3.5" />
+                  </g>
                 );
               })}
-
             </svg>
-          )}
-
-          <div className="talent-tree-layout">
-            {talentNodes.map((node) => {
-              const isActive = activeNode === node.id;
-
-              return (
-                <article
-                  ref={setNodeRef(node.id)}
-                  key={node.id}
-                  className={`talent-card ${node.className} ${
-                    node.id === "root" ? "talent-card--root" : ""
-                  } ${node.sideQuest ? "talent-card--sidequest" : ""} ${
-                    isActive ? "talent-card--active" : ""
-                  }`}
-                  onMouseEnter={() => setActiveNode(node.id)}
-                  onFocusCapture={() => setActiveNode(node.id)}
+            <button
+              className="nucleus"
+              onClick={() => select({ node: talentNodes[0] })}
+              aria-label="Talent core"
+            >
+              <span className="orb">
+                <i />
+              </span>
+              <strong>Talent core</strong>
+              <small>{complete ? "Activated" : found + " / 6 shrines"}</small>
+            </button>
+            {branches.map((node, i) => (
+              <div
+                className={
+                  "limb" +
+                  (discovered.has(node.id) ? " visited" : "") +
+                  (active && active !== node.id ? " muted" : "")
+                }
+                key={node.id}
+                onPointerEnter={() => setActive(node.id)}
+                onPointerLeave={() => setActive("")}
+                onFocus={(e) => focus(e, node.id)}
+                onBlur={() => setActive("")}
+              >
+                <button
+                  className="branch-name"
+                  aria-label={"Visit " + node.title + " in 3D"}
+                  onClick={() => launch(node.id)}
                 >
-                  <span
-                    className={`talent-card__socket ${
-                      node.id === "root" ? "talent-card__socket--bottom" : ""
-                    }`}
-                    aria-hidden="true"
-                  />
-
-                  <div className="talent-card__header">
-                    <h3 className="talent-card__title">{node.title}</h3>
-                  </div>
-
-                  {node.subtitle && <p className="talent-card__sub">{node.subtitle}</p>}
-
-                  {node.skills.length > 0 && (
-                    <div className="talent-card__skills">
-                      {node.skills.map((skill) => (
-                        <SkillPill key={`${node.id}-${skill.name}`} skill={skill} />
-                      ))}
-                    </div>
-                  )}
-                </article>
-              );
-            })}
+                  <span>0{i + 1}</span>
+                  {node.title}
+                  {discovered.has(node.id) && <span aria-label="Discovered">✓</span>}
+                  <Icon name="upRight" size={13} />
+                </button>
+                <div className="constellation">
+                  {node.skills.map((skill) => (
+                    <button
+                      key={skill.name}
+                      onClick={() => select({ node, skill })}
+                      aria-haspopup="dialog"
+                    >
+                      <Badge skill={skill} />
+                      <span>{skill.name}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
           </div>
-
-          <p className="talent-tree-hint">
-            Hover a talent node to highlight progression path.
+        </div>
+        <div className="atlas-tools">
+          <p>
+            {view.zoom > 1
+              ? "Drag to pan or reset the view."
+              : "Select a skill to see how I use it."}
           </p>
+          <div>
+            <button
+              aria-label="Zoom out"
+              disabled={view.zoom <= 1}
+              onClick={() => pan(view.zoom - 0.25, view.x, view.y)}
+            >
+              −
+            </button>
+            <button aria-label="Reset skill tree view" onClick={() => setView(initial)}>
+              {Math.round(view.zoom * 100)}%
+            </button>
+            <button
+              aria-label="Zoom in"
+              disabled={view.zoom >= 2}
+              onClick={() => pan(view.zoom + 0.25, view.x, view.y)}
+            >
+              +
+            </button>
+          </div>
         </div>
       </div>
+      {selected && <Detail selection={selected} close={() => select(null)} />}
     </section>
   );
-};
-
-export default TechOrbit;
+}

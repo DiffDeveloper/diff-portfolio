@@ -1,4 +1,4 @@
-import { motion } from "motion/react";
+import { motion as Motion } from "motion/react";
 import ShineBorder from "../components/ShineBorder";
 
 const achievementToneStyles = {
@@ -19,7 +19,7 @@ const EducationCard = ({
   index,
 }) => {
   return (
-    <motion.article
+    <Motion.article
       initial={{ opacity: 0, y: 20 }}
       whileInView={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.45, delay: index * 0.08, ease: "easeOut" }}
@@ -64,7 +64,7 @@ const EducationCard = ({
           </ul>
         </div>
       )}
-    </motion.article>
+    </Motion.article>
   );
 };
 
@@ -79,7 +79,7 @@ const AchievementCard = ({
   const toneStyle = achievementToneStyles[tone] || achievementToneStyles.amber;
 
   return (
-    <motion.article
+    <Motion.article
       initial={{ opacity: 0, scale: 0.9 }}
       whileInView={{ opacity: 1, scale: 1 }}
       transition={{ duration: 0.45, delay: index * 0.1, ease: "easeOut" }}
@@ -110,7 +110,7 @@ const AchievementCard = ({
         <span className={`size-2 rounded-full ${toneStyle.dot}`} />
         {location && <p>{location}</p>}
       </div>
-    </motion.article>
+    </Motion.article>
   );
 };
 
