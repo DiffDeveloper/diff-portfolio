@@ -1,3 +1,4 @@
+import { useTheme } from "../theme";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { motion as Motion, AnimatePresence } from "motion/react";
 import { myEmail, myGithub, mySocials } from "../constants";
@@ -22,6 +23,7 @@ const CommandPalette = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
+  const { villageName } = useTheme();
   const [copied, setCopied] = useState(false);
   const inputRef = useRef(null);
   const listRef = useRef(null);
@@ -41,11 +43,23 @@ const CommandPalette = () => {
 
     const actionCommands = [
       {
+        id: "download-resume",
+        group: "Actions",
+        glyph: "↓",
+        label: "Download résumé (PDF)",
+        keywords: "resume cv curriculum vitae",
+        run: () => {
+          document.getElementById("download-resume")?.click();
+          return "close";
+        },
+      },
+      {
         id: "enter-game",
         group: "Actions",
         glyph: "▶",
-        label: "Enter 3D Mode — Diff World",
-        keywords: "game play walk rpg world explore start",
+        label: "Play " + villageName,
+        keywords:
+          "game play walk rpg pixel village sakura obsidian midnight world explore start 2d 3d",
         run: () => {
           window.dispatchEvent(new Event(ENTER_GAME_EVENT));
           return "close";
@@ -114,7 +128,7 @@ const CommandPalette = () => {
     ];
 
     return [...navCommands, ...actionCommands];
-  }, [copied]);
+  }, [copied, villageName]);
 
   const filtered = useMemo(() => {
     const term = query.trim().toLowerCase();

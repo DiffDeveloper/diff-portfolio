@@ -1,3 +1,4 @@
+import SakuraGrove from "./SakuraGrove";
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
@@ -31,15 +32,15 @@ function Studio() {
   return null;
 }
 
-function Terrain({ simple }) {
+function Terrain({ simple, sakura }) {
   // Very faint, irregular silver veins and tile seams in the polished stone.
   const texture = useMemo(() => {
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = 1024;
     const c = canvas.getContext("2d");
-    c.fillStyle = "#272727";
+    c.fillStyle = sakura ? "#e7dacf" : "#272727";
     c.fillRect(0, 0, 1024, 1024);
-    c.strokeStyle = "#5b5b5b";
+    c.strokeStyle = sakura ? "#bb9691" : "#5b5b5b";
     c.lineWidth = 1;
     for (let i = 0; i < 1024; i += 64) {
       c.strokeRect(i, 0, 64, 1024);
@@ -57,20 +58,25 @@ function Terrain({ simple }) {
           0.42;
         c.lineTo(x, y);
       }
-      c.strokeStyle = "rgba(255,255,255," + (0.028 + (i % 5) * 0.019) + ")";
+      c.strokeStyle =
+        (sakura ? "rgba(118,59,68," : "rgba(255,255,255,") + (0.028 + (i % 5) * 0.019) + ")";
       c.stroke();
     }
     const map = new THREE.CanvasTexture(canvas);
     map.colorSpace = THREE.SRGBColorSpace;
     return map;
-  }, []);
+  }, [sakura]);
   useEffect(() => () => texture.dispose(), [texture]);
   return (
     <group>
       <mesh rotation-x={-Math.PI / 2}>
         <circleGeometry args={[TUNING.islandRadius, 128]} />
-        {simple ? (
-          <meshStandardMaterial map={texture} metalness={0.32} roughness={0.42} />
+        {simple || sakura ? (
+          <meshStandardMaterial
+            map={texture}
+            metalness={sakura ? 0.1 : 0.32}
+            roughness={sakura ? 0.62 : 0.42}
+          />
         ) : (
           <MeshReflectorMaterial
             map={texture}
@@ -85,16 +91,21 @@ function Terrain({ simple }) {
         )}
       </mesh>
       <mesh position-y={-1.5}>
-        <cylinderGeometry args={[26, 24, 3, 56]} />
-        <meshStandardMaterial color="#252525" flatShading />
+        {/* The marble surface above is the lid. A second cap would flicker through it. */}
+        <cylinderGeometry args={[TUNING.islandRadius, 24, 3, 128, 1, true]} />
+        <meshStandardMaterial color={sakura ? "#b08d87" : "#252525"} flatShading />
       </mesh>
       <mesh rotation-x={Math.PI} position-y={-8.45}>
         <coneGeometry args={[24, 12, 28]} />
-        <meshStandardMaterial color="#181818" flatShading />
+        <meshStandardMaterial color={sakura ? "#805560" : "#181818"} flatShading />
       </mesh>
       <mesh position={[TEMPLE.cx, TEMPLE.height / 2, TEMPLE.cz]}>
         <cylinderGeometry args={[TEMPLE.rTop, TEMPLE.rBottom, TEMPLE.height, 112]} />
-        <meshStandardMaterial color="#202020" metalness={0.38} roughness={0.44} />
+        <meshStandardMaterial
+          color={sakura ? "#d1afa5" : "#202020"}
+          metalness={0.38}
+          roughness={0.44}
+        />
       </mesh>
       {[0, 0.34, 0.92, 1].map((t, i) => (
         <mesh
@@ -103,12 +114,12 @@ function Terrain({ simple }) {
           rotation-x={-Math.PI / 2}
         >
           <ringGeometry args={[9.96 - t * 4.5, 10.01 - t * 4.5, 128]} />
-          <meshBasicMaterial color={i === 3 ? "#fff" : "#777"} />
+          <meshBasicMaterial color={sakura ? "#a25e63" : i === 3 ? "#fff" : "#777"} />
         </mesh>
       ))}
       <mesh rotation-x={-Math.PI / 2} position-y={0.015}>
         <ringGeometry args={[25.64, 25.75, 128]} />
-        <meshBasicMaterial color="#bbb" />
+        <meshBasicMaterial color={sakura ? "#a25569" : "#bbb"} />
       </mesh>
     </group>
   );
@@ -140,7 +151,7 @@ function Shards({ still }) {
   );
 }
 
-function Trails({ player, still }) {
+function Trails({ player, still, sakura }) {
   const geometry = useMemo(() => {
     const parts = PATHS.map((path) => {
       const curve = new THREE.CatmullRomCurve3(path.map(([x, z]) => new THREE.Vector3(x, 0, z)));
@@ -154,11 +165,12 @@ function Trails({ player, still }) {
   }, []);
   useEffect(() => () => geometry.forEach((g) => g.dispose()), [geometry]);
   const uniforms = useMemo(
-    () => ({ time: { value: 0 }, hero: { value: new THREE.Vector2() } }),
+    () => ({ spring: { value: false }, time: { value: 0 }, hero: { value: new THREE.Vector2() } }),
     [],
   );
   useFrame(({ clock }) => {
     const u = uniforms;
+    u.spring.value = sakura;
     if (!still) u.time.value = clock.elapsedTime;
     u.hero.value.set(player.current.x, player.current.z);
   });
@@ -175,11 +187,12 @@ function Trails({ player, still }) {
  gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`}
             fragmentShader={`
  varying vec2 coord;varying float along;
- uniform vec2 hero;uniform float time;
+ uniform bool spring; uniform vec2 hero;uniform float time;
  void main(){
  float light=1.-smoothstep(1.,6.,distance(coord,hero));
  float wave=pow(max(cos(along*16.-time*1.5),0.),20.);
- gl_FragColor=vec4(vec3(.39+.65*light+.49*wave),1.);
+ vec3 trail=spring?mix(vec3(.62,.29,.34),vec3(1.,.82,.68),min(1.,light+wave)):vec3(.39+.65*light+.49*wave);
+ gl_FragColor=vec4(trail,1.);
  }`}
           />
         </mesh>
@@ -188,6 +201,7 @@ function Trails({ player, still }) {
   );
 }
 export default function World({
+  sakura,
   nearId,
   discovered,
   collected,
@@ -199,19 +213,32 @@ export default function World({
 }) {
   return (
     <>
-      <color attach="background" args={["#111111"]} />
-      <fogExp2 attach="fog" args={["#414141", 0.021]} />
+      <color attach="background" args={[sakura ? "#ffe9de" : "#111111"]} />
+      <fogExp2 attach="fog" args={sakura ? ["#fce0d6", 0.026] : ["#414141", 0.021]} />
       <Studio />
-      <hemisphereLight args={["#fafafa", "#383838", 0.66]} />
-      <directionalLight position={[-10, 17, 8]} intensity={1.55} />
-      <directionalLight position={[10, 6, -12]} intensity={2.3} />
-      <Horizon still={still} />
-      <Terrain simple={simple} />
-      <Trails player={player} still={still} />
-      <Shards still={still} />
-      <Drift still={still} />
+      <hemisphereLight
+        args={sakura ? ["#fffaf2", "#dfa395", 1.12] : ["#fafafa", "#383838", 0.66]}
+      />
+      <directionalLight position={[-10, 17, 8]} intensity={sakura ? 1.08 : 1.55} />
+      <directionalLight
+        position={[10, 6, -12]}
+        color={sakura ? "#ffe1d3" : "white"}
+        intensity={sakura ? 1.25 : 2.3}
+      />
+      <Horizon sakura={sakura} still={still} />
+      <Terrain sakura={sakura} simple={simple} />
+      <Trails sakura={sakura} player={player} still={still} />
+      {sakura ? (
+        <SakuraGrove still={still} />
+      ) : (
+        <>
+          <Shards still={still} />
+          <Drift still={still} />
+        </>
+      )}
       {LOCATIONS_RESOLVED.map((loc) => (
         <Landmark
+          sakura={sakura}
           key={loc.id}
           location={loc}
           near={nearId === loc.id}
@@ -222,7 +249,7 @@ export default function World({
         />
       ))}
       {COLLECTIBLES.filter((c) => !collected.has(c.id)).map((c) => (
-        <MemoryFragment key={c.id} position={c.position} still={still} />
+        <MemoryFragment sakura={sakura} key={c.id} position={c.position} still={still} />
       ))}
     </>
   );

@@ -42,7 +42,7 @@ export function Glow({ radius = 1, strength = 0.25, beam = false, ...props }) {
   );
 }
 
-export function Inscription({ text, y }) {
+export function Inscription({ text, y, sakura }) {
   const ref = useRef();
   const point = useMemo(() => new THREE.Vector3(), []);
   useFrame(({ camera }) => {
@@ -70,12 +70,12 @@ export function Inscription({ text, y }) {
     c.textBaseline = "middle";
     c.font = "500 41px Arial";
     c.letterSpacing = "5px";
-    c.fillStyle = "#fff";
+    c.fillStyle = sakura ? "#301524" : "#fff";
     c.shadowBlur = 7;
-    c.shadowColor = "#000";
+    c.shadowColor = sakura ? "#fff" : "#000";
     c.fillText(text.toUpperCase(), 256, 48, 480);
     return new THREE.CanvasTexture(canvas);
-  }, [text]);
+  }, [text, sakura]);
   useEffect(() => () => map.dispose(), [map]);
   return (
     <sprite ref={ref} position={[0, y, 0]} scale={[4.6, 0.86, 1]}>
@@ -84,7 +84,7 @@ export function Inscription({ text, y }) {
   );
 }
 
-export function MemoryFragment({ position: [x, z], still }) {
+export function MemoryFragment({ position: [x, z], still, sakura }) {
   const ref = useRef();
   useFrame(({ clock }) => {
     if (still) return;
@@ -96,7 +96,7 @@ export function MemoryFragment({ position: [x, z], still }) {
       <group position-y={1} ref={ref}>
         <mesh scale={[0.13, 0.27, 0.13]}>
           <octahedronGeometry />
-          <meshBasicMaterial color="white" toneMapped={false} />
+          <meshBasicMaterial color={sakura ? "#b61347" : "white"} toneMapped={false} />
         </mesh>
         <Glow radius={[1.6, 1.6, 1]} strength={0.58} beam />
       </group>
@@ -106,12 +106,13 @@ export function MemoryFragment({ position: [x, z], still }) {
 }
 
 // Integrate a thin layer of drifting mist along the viewing ray.
-export function Horizon({ still }) {
+export function Horizon({ still, sakura }) {
   const shader = useRef();
   useFrame(({ clock }) => {
+    shader.current.uniforms.spring.value = sakura;
     if (!still) shader.current.uniforms.time.value = clock.elapsedTime;
   });
-  const uniforms = useMemo(() => ({ time: { value: 0 } }), []);
+  const uniforms = useMemo(() => ({ spring: { value: false }, time: { value: 0 } }), []);
   return (
     <mesh userData={{ ignoreCameraCollision: true }}>
       <sphereGeometry args={[115, 48, 24]} />
@@ -128,6 +129,7 @@ export function Horizon({ still }) {
  }`}
         fragmentShader={`
  varying vec3 direction;
+ uniform bool spring;
  uniform float time;
  float hash(vec2 p){return fract(sin(dot(p,vec2(63.31,183.3)))*12345.67);}
  float grain(vec2 p){
@@ -147,7 +149,9 @@ export function Horizon({ still }) {
   l+=.045/(abs(r-.119)*18.+.04)+.6*exp(-abs(r-.119)*200.);
   l*=mix(.04,1.,smoothstep(.116,.12,r));
   l+=.004*(hash(gl_FragCoord.xy)-.5);
-  gl_FragColor=vec4(vec3(l),1.);
+  vec3 sky=mix(vec3(1.,.78,.7),vec3(.67,.42,.53),smoothstep(-.18,.65,d.y));
+ sky+=.21*(haze-.5)+.15*exp(-5.*r)+.42*(1.-smoothstep(.112,.115,r));
+ gl_FragColor=vec4(spring?sky:vec3(l),1.);
   #include <colorspace_fragment>
  }`}
       />

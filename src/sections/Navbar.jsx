@@ -1,3 +1,5 @@
+import { useTheme } from "../theme";
+import ThemeSwitch from "../components/ThemeSwitch";
 import { useEffect, useRef, useState } from "react";
 import Icon from "../components/Icon";
 import { ENTER_GAME_EVENT } from "../game/events";
@@ -10,6 +12,7 @@ const links = [
 ];
 
 export default function Navbar() {
+  const { villageName } = useTheme();
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState("");
   const menu = useRef(null);
@@ -62,17 +65,18 @@ export default function Navbar() {
           ))}
         </nav>
         <div className="bar-actions">
+          <ThemeSwitch />
           <button
             className="play-mode"
-            title="Explore Diff World in 3D"
-            aria-label="Play Diff World in 3D"
+            title={"Explore " + villageName}
+            aria-label={"Play " + villageName}
             onClick={() => {
               setOpen(false);
               window.dispatchEvent(new Event(ENTER_GAME_EVENT));
             }}
           >
             <Icon name="play" size={21} />
-            <span>3D mode</span>
+            <span>Play village</span>
           </button>
           <a className="pill" href="#contact" onClick={() => setOpen(false)}>
             Let’s talk <Icon name="upRight" size={16} />

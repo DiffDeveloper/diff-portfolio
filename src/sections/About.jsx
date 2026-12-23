@@ -1,7 +1,9 @@
+import { useTheme } from "../theme";
 import Icon from "../components/Icon";
 import { ENTER_GAME_EVENT } from "../game/events";
 
 export default function About() {
+  const { villageName } = useTheme();
   return (
     <section className="block-section" id="about">
       <div className="split">
@@ -40,7 +42,7 @@ export default function About() {
               className="text-action"
               onClick={() => window.dispatchEvent(new Event(ENTER_GAME_EVENT))}
             >
-              <Icon name="play" size={21} /> Play Diff World
+              <Icon name="play" size={21} /> Play {villageName}
             </button>
           </div>
         </div>

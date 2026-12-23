@@ -1,0 +1,140 @@
+:root[data-theme="sakura"] .obsidian {
+  color: var(--text);
+  background: var(--surface);
+  & .cinema-shade {
+    background: linear-gradient(#fff4e9e6, transparent 25%, transparent 78%, #fce1d990);
+  }
+  &:has(.world-intro) .cinema-shade {
+    background:
+      linear-gradient(90deg, #fff4e9f5, transparent 78%),
+      linear-gradient(#fff4ead9, transparent 40%, #fff0e199);
+  }
+  & .world-head {
+    text-shadow: 0 1px 6px #fff;
+  }
+  & .world-brand img {
+    filter: brightness(0.16);
+  }
+  &
+    :is(
+      .world-brand span,
+      .world-brand small,
+      .objective,
+      .world-kicker,
+      .world-intro h1 span,
+      .world-settings,
+      .chapter-link:hover
+    ) {
+    color: #703442;
+  }
+  &
+    :is(
+      .world-intro h1,
+      .world-intro h2,
+      .world-card h2,
+      .world-intro p,
+      .world-card p,
+      .world-settings button:hover
+    ) {
+    color: var(--text);
+  }
+  &
+    :is(
+      .world-actions button,
+      .inspect,
+      .hints,
+      .notice,
+      .touch-controls button,
+      .world-close,
+      .dial,
+      .exhibit-skills span,
+      .destinations button,
+      kbd
+    ) {
+    background: #fff9f1eb;
+    color: var(--text);
+    border-color: #cba6a2;
+    box-shadow: 0 3px 12px #50212a12;
+  }
+  &
+    :is(
+      .world-actions button,
+      .inspect,
+      .touch-controls button,
+      .world-close,
+      .destinations button
+    ):hover {
+    background: var(--blush);
+    color: #76253d;
+    border-color: var(--silver);
+  }
+  & .world-actions .bright {
+    background: var(--text);
+    color: var(--panel);
+  }
+  & .world-actions .bright:hover {
+    background: var(--silver);
+    color: white;
+  }
+  & .world-load {
+    color: var(--silver);
+    background: var(--surface);
+  }
+  & .world-load i {
+    border-color: var(--line);
+    border-top-color: var(--silver);
+  }
+  & .world-center {
+    background: #6f3b424d;
+  }
+  & .world-center.exhibit {
+    background: linear-gradient(90deg, transparent 30%, #512a3e42);
+  }
+  & .world-card {
+    background: #fffbf5f5;
+    border-color: var(--line);
+  }
+  & .dial span {
+    text-shadow: none;
+  }
+  & .dial button:before,
+  & .film-bar {
+    background: #cda99f;
+  }
+  & .dial button.lit:before,
+  & .dial button:hover:before,
+  & .film-bar i,
+  & .world-kicker:before {
+    background: var(--silver);
+  }
+  & .warp {
+    background: radial-gradient(circle, #efc3c4, var(--surface) 64%);
+  }
+  & .warp i {
+    background: var(--silver);
+  }
+}
+@media (max-width: 740px) {
+  :root[data-theme="sakura"] .obsidian:has(.world-intro) .cinema-shade {
+    background: linear-gradient(
+      #fff5ead9,
+      transparent 22%,
+      #fff5ea44 35%,
+      #fff5eae6 68%,
+      #fff5eafa
+    );
+  }
+}
+@media (max-width: 480px) {
+  .world-head .world-actions {
+    gap: 5px;
+    flex-wrap: nowrap;
+  }
+  .world-head .world-actions button {
+    padding: 9px;
+  }
+  .world-head .world-brand small,
+  .world-head .world-brand span {
+    display: none;
+  }
+}

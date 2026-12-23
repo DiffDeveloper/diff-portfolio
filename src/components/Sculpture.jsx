@@ -81,6 +81,7 @@ export default function Sculpture() {
       if (auto && last) phase += Math.min(time - last, 65) * 0.000156;
       last = auto ? time : 0;
       const pose = {
+        sakura: document.documentElement.dataset.theme === "sakura",
         pitch: pitch + 0.28 * sin(phase * 2),
         yaw: yaw + 0.44 * sin(phase),
         roll: phase,
@@ -118,6 +119,7 @@ export default function Sculpture() {
     resize.observe(el);
     const game = new MutationObserver(visibility);
     game.observe(page, { attributes: true, attributeFilter: ["inert"] });
+    game.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     document.addEventListener("visibilitychange", visibility);
 
     const lost = (event) => {

@@ -3,9 +3,11 @@ import { useFrame } from "@react-three/fiber";
 import { getGroundHeight } from "./worldConfig";
 import { Glow, Inscription } from "./props";
 
-const steel = { color: "#888888", metalness: 1, roughness: 0.095, envMapIntensity: 1.7 };
-const stone = { color: "#373737", metalness: 0.8, roughness: 0.34 };
-function SymbolMesh({ id }) {
+const roseGold = { color: "#dc9982", metalness: 0.89, roughness: 0.2, envMapIntensity: 1.22 };
+const marble = { color: "#efd8c8", metalness: 0.14, roughness: 0.55 };
+const chrome = { color: "#888888", metalness: 1, roughness: 0.095, envMapIntensity: 1.7 };
+const slate = { color: "#373737", metalness: 0.8, roughness: 0.34 };
+function SymbolMesh({ id, steel }) {
   switch (id) {
     case "root":
       return (
@@ -92,7 +94,7 @@ function SymbolMesh({ id }) {
       );
   }
 }
-function Gallery({ kind }) {
+function Gallery({ kind, stone }) {
   const count = { workshop: 7, library: 9, beacon: 3, hall: 5, camp: 4 }[kind];
   return (
     <group>
@@ -120,7 +122,9 @@ function Gallery({ kind }) {
     </group>
   );
 }
-export function Landmark({ location, near, visited, power, labels, still }) {
+export function Landmark({ sakura, location, near, visited, power, labels, still }) {
+  const steel = sakura ? roseGold : chrome;
+  const stone = sakura ? marble : slate;
   const {
     id,
     kind,
@@ -148,15 +152,21 @@ export function Landmark({ location, near, visited, power, labels, still }) {
       </mesh>
       <mesh position-y={0.23} rotation-x={-Math.PI / 2}>
         <ringGeometry args={[1.36, 1.39, 64]} />
-        <meshBasicMaterial color={lit ? "#fff" : "#aaa"} toneMapped={false} />
+        <meshBasicMaterial
+          color={sakura ? (lit ? "#ba345b" : "#9e7468") : lit ? "#fff" : "#aaa"}
+          toneMapped={false}
+        />
       </mesh>
       <Glow radius={lit ? 8 : 4.8} position-y={0.24} strength={lit ? 0.6 : 0.29} />
-      {!shrine && !core && <Gallery kind={kind} />}
+      {!shrine && !core && <Gallery stone={stone} kind={kind} />}
       {(core || shrine) && (
         <group ref={hoop} position-y={height}>
           <mesh rotation-y={0.25}>
             <torusGeometry args={[core ? 3 : 1.58, 0.029, 8, 112]} />
-            <meshBasicMaterial color={lit ? "white" : "#aaa"} toneMapped={false} />
+            <meshBasicMaterial
+              color={sakura ? (lit ? "#ba345b" : "#9e7468") : lit ? "white" : "#aaa"}
+              toneMapped={false}
+            />
           </mesh>
           <mesh rotation={[0.6, -0.46, 0.1]}>
             <torusGeometry args={[core ? 2.8 : 1.42, 0.059, 10, 100]} />
@@ -186,7 +196,7 @@ export function Landmark({ location, near, visited, power, labels, still }) {
         </group>
       )}
       <group ref={ref} position-y={height} rotation-x={core ? 0.45 : 0.14} scale={core ? 1.45 : 1}>
-        <SymbolMesh id={id} />
+        <SymbolMesh steel={steel} id={id} />
       </group>
       <Glow
         beam
@@ -208,6 +218,7 @@ export function Landmark({ location, near, visited, power, labels, still }) {
       )}
       {labels && !near && (
         <Inscription
+          sakura={sakura}
           y={core ? 7.6 : shrine ? 4.4 : 5.5}
           text={core && power === 1 ? "Core online" : core ? "Talent core" : subtitle}
         />

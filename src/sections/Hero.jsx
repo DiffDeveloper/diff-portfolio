@@ -26,25 +26,37 @@ export default function Hero() {
             View work <Icon name="down" />
           </a>
           <a
-            href={myGithub}
-            target="_blank"
-            rel="noreferrer"
-            className="social"
-            aria-label="GitHub"
-            title="GitHub"
+            id="download-resume"
+            className="pill resume-link"
+            href="/Min-Khant-Than-Swe-Resume.pdf"
+            download
+            type="application/pdf"
+            aria-label="Download résumé (PDF)"
           >
-            <Icon name="github" size={23} />
+            Download résumé <Icon name="download" />
           </a>
-          <a
-            href={mySocials.find((s) => s.name === "Linkedin").href}
-            target="_blank"
-            rel="noreferrer"
-            className="social"
-            aria-label="LinkedIn"
-            title="LinkedIn"
-          >
-            <Icon name="linkedin" size={22} />
-          </a>
+          <div className="intro-socials">
+            <a
+              href={myGithub}
+              target="_blank"
+              rel="noreferrer"
+              className="social"
+              aria-label="GitHub"
+              title="GitHub"
+            >
+              <Icon name="github" size={23} />
+            </a>
+            <a
+              href={mySocials.find((s) => s.name === "Linkedin").href}
+              target="_blank"
+              rel="noreferrer"
+              className="social"
+              aria-label="LinkedIn"
+              title="LinkedIn"
+            >
+              <Icon name="linkedin" size={22} />
+            </a>
+          </div>
         </div>
       </div>
       <Sculpture />

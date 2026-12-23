@@ -57,6 +57,7 @@ const vertex = `
 
 const fragment = `
   precision highp float;
+  uniform bool sakura;
   varying vec3 n;
   varying vec3 view;
   varying float shadow;
@@ -82,7 +83,13 @@ const fragment = `
     float shade = min(1.,.86+.43*view.z);
     float rim = pow(1.-clamp(N.z,0.,1.),4.);
     float value = mix(light*shade,235.,rim)/(255.*(1.+max(0.,shadow)*1.35));
-    gl_FragColor = vec4(vec3(value),1.);
+    vec3 metal = vec3(value);
+    if (sakura) {
+      float pearl = .11 + .91 * sqrt(max(0.,value));
+      float blush = band(h-.18+.13*r.x,.20,9.);
+      metal = vec3(pearl) + vec3(.035,0.,.005) + blush * vec3(.185,-.038,.005);
+    }
+    gl_FragColor = vec4(metal,1.);
   }
 `;
 
@@ -127,6 +134,7 @@ export function chromeGL(canvas, points, tilt) {
     gl.enableVertexAttribArray(id);
     gl.vertexAttribPointer(id, count, gl.FLOAT, false, 28, offset);
   }
+  const theme = gl.getUniformLocation(program, "sakura");
   const rotation = gl.getUniformLocation(program, "rotation");
   const center = gl.getUniformLocation(program, "center");
   const size = gl.getUniformLocation(program, "scale");
@@ -142,6 +150,7 @@ export function chromeGL(canvas, points, tilt) {
       }
       gl.viewport(0, 0, w, h);
       const { matrix, scale, x, y } = camera(points, tilt, pose, w, h);
+      gl.uniform1i(theme, pose.sakura ? 1 : 0);
       gl.uniformMatrix3fv(rotation, false, matrix);
       gl.uniform2f(center, x, y);
       gl.uniform2f(size, scale / w, scale / h);

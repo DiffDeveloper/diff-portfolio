@@ -1,0 +1,85 @@
+:root[data-theme="sakura"] .village {
+  --parchment: #38232d;
+  --peach: #8e374f;
+  --plum: #fff8ee;
+  --edge: #ae726880;
+  background: #f5d4cb;
+  & :is(.v-title, .v-tools, .v-quest, .v-use, .v-toast:not(:empty), .v-pad, .v-labels button) {
+    background: #fff8eef5;
+    border-color: var(--edge);
+    box-shadow:
+      0 2px 0 #73434baa,
+      0 4px 14px #64283124;
+  }
+  & button:focus-visible {
+    outline-color: #762540;
+  }
+  & .v-labels button::after {
+    border-top-color: #91415b;
+  }
+  & .v-labels .lit {
+    color: var(--peach);
+    border-color: #a2415a;
+  }
+  & .v-dialog {
+    border-color: #d1a59a;
+    box-shadow:
+      0 5px 0 #8e515a,
+      0 16px 45px #4b242644;
+  }
+  & .v-dialog::backdrop {
+    background: #55344070;
+  }
+  & .v-x {
+    background: var(--plum);
+  }
+  & :is(.v-page p, .v-page .v-preview, .v-quest span) {
+    color: #5e4045;
+  }
+  & :is(.v-seal, .v-routes button span) {
+    color: var(--peach);
+    border-color: var(--edge);
+  }
+  & :is(.v-actions, .v-choices, .v-routes) button {
+    border-color: var(--edge);
+  }
+  & :is(.v-tools, .v-choices, .v-actions, .v-routes) button:is(:hover, [aria-pressed="true"]),
+  & .v-pad button:active,
+  & .v-labels button:hover {
+    color: #732840;
+    background: #f6d1d4;
+  }
+  & .v-labels .gate,
+  & .v-actions button:first-child,
+  & .v-use kbd {
+    background: var(--peach);
+    color: var(--plum);
+  }
+  & .v-labels .gate:hover,
+  & .v-actions button:first-child:hover {
+    background: #6c243a;
+    color: white;
+  }
+}
+@media (max-width: 430px) {
+  .v-hud .v-title svg {
+    display: none;
+  }
+  .v-hud .v-title {
+    padding: 9px 7px;
+  }
+  .v-hud .v-title small {
+    letter-spacing: 0;
+  }
+  .v-hud .v-tools button {
+    padding-inline: 6px;
+  }
+}
+@media (max-width: 354px) {
+  .v-hud .v-title small {
+    font-size: 9px;
+  }
+  .v-hud .v-tools button {
+    min-width: 31px;
+  }
+}

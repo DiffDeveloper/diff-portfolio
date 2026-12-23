@@ -4,6 +4,16 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#080808" />
+    <script>
+      try {
+        if (localStorage.getItem("diff-theme") === "sakura") {
+          document.documentElement.dataset.theme = "sakura";
+          document.querySelector('meta[name="theme-color"]').content = "#f8f5f0";
+        }
+      } catch {
+        /* Default to Obsidian if storage is disabled. */
+      }
+    </script>
     <title>Min Khant Than Swe — Full-stack Engineer • Diff</title>
     <meta name="author" content="Min Khant Than Swe" />
     <meta
@@ -17,7 +27,7 @@
     <meta property="og:title" content="Min Khant Than Swe — Full-stack Engineer" />
     <meta
       property="og:description"
-      content="Selected projects, experience, and a playable 3D portfolio by Diff in Bangkok, Thailand."
+      content="Selected projects, experience, and a playable pixel village by Diff in Bangkok, Thailand."
     />
     <meta property="og:url" content="https://diff-portfolio.vercel.app/" />
     <meta

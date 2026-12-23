@@ -85,7 +85,7 @@ function Detail({ selection, close }) {
           <p>
             <Emphasis>
               {!skill
-                ? "Discover all six shrines in the Obsidian World to illuminate the core. Each discovery lights a branch here."
+                ? "Explore all six branches at the village academy or visit their hidden shrines to light the core."
                 : notes[name] || matches[0]?.description || node.subtitle}
             </Emphasis>
           </p>
@@ -109,7 +109,7 @@ function Detail({ selection, close }) {
               launch(node.id);
             }}
           >
-            <Icon name="play" /> Explore in 3D
+            <Icon name="play" /> Visit village
           </button>
         </div>
       </dialog>
@@ -159,7 +159,7 @@ export default function TechOrbit({ discovered }) {
           Skill tree<span>.</span>
         </h2>
         <button className="text-action" onClick={() => launch()}>
-          <Icon name="play" size={21} /> Explore in 3D
+          <Icon name="play" size={21} /> Visit village
         </button>
       </div>
       <div className={"network" + (complete ? " complete" : "")}>
@@ -207,7 +207,7 @@ export default function TechOrbit({ discovered }) {
                 <i />
               </span>
               <strong>Talent core</strong>
-              <small>{complete ? "Activated" : found + " / 6 shrines"}</small>
+              <small>{complete ? "Activated" : found + " / 6 branches"}</small>
             </button>
             {branches.map((node, i) => (
               <div
@@ -224,7 +224,7 @@ export default function TechOrbit({ discovered }) {
               >
                 <button
                   className="branch-name"
-                  aria-label={"Visit " + node.title + " in 3D"}
+                  aria-label={"Visit " + node.title + " in the village"}
                   onClick={() => launch(node.id)}
                 >
                   <span>0{i + 1}</span>

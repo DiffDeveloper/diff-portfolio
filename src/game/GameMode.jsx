@@ -1,3 +1,5 @@
+import { useTheme } from "../theme";
+import ThemeSwitch from "../components/ThemeSwitch";
 import { Emphasis } from "../components/Highlights";
 import { Component, useCallback, useEffect, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
@@ -6,6 +8,7 @@ import Player from "./Player";
 import Icon from "../components/Icon";
 import Director from "./Director";
 import "./world.css";
+import "./spring.css";
 import { gameAudio } from "./audio";
 import {
   COLLECTIBLES,
@@ -192,6 +195,7 @@ function useTour(mode, setMode) {
 }
 
 function GameMode({ onExit, onNavigate, destination, progress }) {
+  const { sakura, worldName } = useTheme();
   const joystickRef = useRef({ x: 0, z: 0 });
   const player = useRef({ x: SPAWN[0], z: SPAWN[1], rot: Math.PI });
   const focus = useRef(null);
@@ -391,7 +395,7 @@ function GameMode({ onExit, onNavigate, destination, progress }) {
       className="obsidian"
       role="dialog"
       aria-modal="true"
-      aria-label="Obsidian World"
+      aria-label={worldName + " World"}
       tabIndex={-1}
       ref={container}
       onKeyDown={keys}
@@ -408,6 +412,7 @@ function GameMode({ onExit, onNavigate, destination, progress }) {
           >
             <FirstFrameNotifier onFirstFrame={show} />
             <World
+              sakura={sakura}
               simple={simple}
               still={still}
               player={player}
@@ -442,7 +447,7 @@ function GameMode({ onExit, onNavigate, destination, progress }) {
       {status === "booting" && (
         <div className="world-load">
           <i />
-          Entering Obsidian World
+          Entering {worldName} World
         </div>
       )}
       {!menu && !panel && (
@@ -450,7 +455,7 @@ function GameMode({ onExit, onNavigate, destination, progress }) {
           <div>
             <div className="world-brand">
               <img src="/diff.svg" alt="" /> Diff <span>/</span>{" "}
-              <small>{isTour(mode) ? "Guided tour" : "Obsidian"}</small>
+              <small>{isTour(mode) ? "Guided tour" : worldName}</small>
             </div>
             {ready && mode === "explore" && (
               <p className="objective">
@@ -460,14 +465,15 @@ function GameMode({ onExit, onNavigate, destination, progress }) {
             )}
           </div>
           <div className="world-actions">
+            <ThemeSwitch compact />
             {interactive && (
               <button onClick={() => setMenu(true)}>
                 <Icon name="menu" /> Menu
               </button>
             )}
-            <button onClick={onExit} aria-label="Exit to portfolio">
+            <button onClick={onExit} aria-label="Back to village">
               <Icon name="close" />
-              <span>Exit</span>
+              <span>Village</span>
             </button>
           </div>
         </header>
@@ -478,7 +484,7 @@ function GameMode({ onExit, onNavigate, destination, progress }) {
             Interactive portfolio &nbsp; / &nbsp; Min Khant Than Swe
           </div>
           <h1>
-            Obsidian
+            {worldName}
             <br />
             World<span>.</span>
           </h1>
@@ -570,7 +576,7 @@ function GameMode({ onExit, onNavigate, destination, progress }) {
       {failed && !panel && (
         <div className="world-center">
           <section className="world-card">
-            <div className="world-kicker">Obsidian World</div>
+            <div className="world-kicker">{worldName} World</div>
             <h2>Island directory</h2>
             <p>
               The 3D scene needs WebGL 2. Browse the exhibits here, or retry with lighter graphics.
@@ -578,7 +584,7 @@ function GameMode({ onExit, onNavigate, destination, progress }) {
             <IslandMap go={enter} discovered={discovered} />
             <div className="world-actions">
               <button onClick={retry}>Retry 3D</button>
-              <button onClick={onExit}>Exit</button>
+              <button onClick={onExit}>Village</button>
             </div>
           </section>
         </div>
@@ -639,7 +645,7 @@ function GameMode({ onExit, onNavigate, destination, progress }) {
                 Resume
               </button>
               <button onClick={tour}>Guided tour</button>
-              <button onClick={onExit}>Exit</button>
+              <button onClick={onExit}>Village</button>
             </div>
             <div className="world-settings">
               <button onClick={toggleCamera}>Camera · {camera}</button>

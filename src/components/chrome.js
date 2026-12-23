@@ -186,7 +186,13 @@ export function drawChrome(canvas, curvePoints, tilt, pose, moving) {
     const occlusion = max(0, p.ox * x + p.oy * y + p.oz * z);
     const silver = (light * shade * (1 - rim) + rim * 235) / (1 + occlusion * 1.35);
     const offset = k * 4;
-    pixels[offset] = pixels[offset + 1] = pixels[offset + 2] = silver;
+    if (pose.sakura) {
+      const pearl = 28 + 232 * sqrt(max(0, silver / 255));
+      const blush = max(0, 1 - 3 * Math.abs(2 * y * z - 0.18));
+      pixels[offset] = pearl + 9 + 47 * blush;
+      pixels[offset + 1] = pearl - 10 * blush;
+      pixels[offset + 2] = pearl + 2;
+    } else pixels[offset] = pixels[offset + 1] = pixels[offset + 2] = silver;
     pixels[offset + 3] = 255;
   }
   ctx.putImageData(image, 0, 0);

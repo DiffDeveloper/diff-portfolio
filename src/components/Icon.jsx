@@ -70,6 +70,7 @@ const symbols = {
     <path d="M7 3h10v5c0 8-10 8-10 0ZM7 5H3c0 4 1 6 5 6m9-6h4c0 4-1 6-5 6m-4 3v5m-5 2h10m-8 0 3-3 3 3" />
   ),
   upRight: <path d="M5 19 19 5M5 5h14v14" />,
+  download: <path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" />,
   down: <path d="M12 3v18m-7-7 7 7 7-7" />,
   plus: <path d="M4 12h16M12 4v16" />,
   close: <path d="m5 5 14 14M19 5 5 19" />,
